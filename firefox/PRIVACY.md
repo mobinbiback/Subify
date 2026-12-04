@@ -11,6 +11,8 @@ Subify ("Subify" for Chrome and "Subify Lite" for Firefox, together with `sub-if
 - **Shared Translation Cache:** To reduce latency and API quota consumption, translated subtitle pairs (source line and translated line, without personal identifiers) may be cached on `sub-ify.site`.
 - **Optional Daily Usage Statistics (Opt-In):** Daily aggregated usage counts are disabled by default and are transmitted only if you explicitly enable the optional usage-statistics toggle in the consent screen or settings.
 - **Account Session (`cookies`):** When signed in to `sub-ify.site`, session cookies are read strictly to authenticate your account balance and subscription tier.
+- **Dictionary Lookups:** When you ask for the meaning of an English word, only that single word (never the surrounding subtitle text) is sent to the third-party dictionary service `api.dictionaryapi.dev`.
+- **Account & Vocabulary Sync (Signed-in Users):** If you sign in to `sub-ify.site`, your account name and email returned by the server, and your saved vocabulary flashcards with their review data, are synchronized with `sub-ify.site`. This sync is optional and happens only while you are signed in.
 
 ## 2. Local Storage of API Keys & Preferences
 
