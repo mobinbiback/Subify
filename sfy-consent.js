@@ -1,0 +1,92 @@
+// Subify first-run data disclosure and consent screen (popup, options and the other extension pages).
+(() => {
+  "use strict";
+  const api = globalThis.browser || globalThis.chrome;
+  const KEY = "subify_privacy_consent";
+  const POLICY = "https://sub-ify.site/privacy";
+  const T = {
+    fa: { t: "پیش از شروع: داده‌هایت کجا می‌روند", p: "افزونه تا وقتی موافقت نکنی هیچ درخواستی به اینترنت نمی‌فرستد.",
+      l: ["زیرنویس و متن کپشن ویدیو فقط وقتی «ترجمه» یا «دوبله» را بزنی فرستاده می‌شود، و فقط به سرویسی که خودت انتخاب کرده‌ای: generativelanguage.googleapis.com با کلید Gemini خودت، یا sub-ify.site با سرور Subify.",
+        "خطوط ترجمه‌شده (متن اصلی و ترجمه، بدون کلید، صدا و اطلاعات حساب) برای کش مشترک ترجمه هم به sub-ify.site فرستاده می‌شود تا دیگران دوباره هزینه نکنند.",
+        "کلید API فقط روی همین دستگاه در حافظهٔ محلی مرورگر می‌ماند و جز به سرویس صاحب همان کلید فرستاده نمی‌شود."],
+      tel: "ارسال آمار ناشناس روزانهٔ مصرف به sub-ify.site (اختیاری)", pol: "Privacy Policy / حریم خصوصی", ok: "موافقم و ادامه", no: "الان نه", back: "برای استفاده از افزونه باید این اطلاعیه را بپذیری." },
+    en: { t: "Before you start: where your data goes", p: "Until you agree, the extension sends no requests to the internet.",
+      l: ["Video subtitles and caption text are sent only when you press Translate or Dub, and only to the service you chose: generativelanguage.googleapis.com with your own Gemini key, or sub-ify.site (Subify Server).",
+        "Translated lines (original text and translation, never keys, audio or account details) are also added to Subify's shared translation cache on sub-ify.site, so others do not pay for the same video again.",
+        "Your API key stays on this device in the browser's local storage and is sent only to the service that issued it."],
+      tel: "Send anonymous daily usage counts to sub-ify.site (optional)", pol: "Privacy Policy / حریم خصوصی", ok: "I agree and continue", no: "Not now", back: "You need to accept this notice to use the extension." },
+    ar: { t: "قبل أن تبدأ: إلى أين تذهب بياناتك", p: "لا ترسل الإضافة أي طلب إلى الإنترنت قبل موافقتك.",
+      l: ["تُرسل ترجمات الفيديو ونصوص التسميات التوضيحية فقط عند الضغط على «ترجمة» أو «دبلجة»، وإلى الخدمة التي اخترتها فقط: generativelanguage.googleapis.com بمفتاح Gemini الخاص بك، أو sub-ify.site (خادم Subify).",
+        "تُضاف الأسطر المترجمة (النص الأصلي والترجمة، دون المفاتيح أو الصوت أو بيانات الحساب) أيضاً إلى ذاكرة الترجمة المشتركة في sub-ify.site حتى لا يدفع الآخرون مقابل الفيديو نفسه مرة أخرى.",
+        "يبقى مفتاح API على هذا الجهاز في التخزين المحلي للمتصفح ولا يُرسل إلا إلى الخدمة التي أصدرته."],
+      tel: "إرسال إحصاءات استخدام يومية مجهولة إلى sub-ify.site (اختياري)", pol: "Privacy Policy / سياسة الخصوصية", ok: "أوافق وأتابع", no: "ليس الآن", back: "يجب قبول هذا الإشعار لاستخدام الإضافة." },
+    es: { t: "Antes de empezar: adónde van tus datos", p: "Hasta que aceptes, la extensión no envía ninguna solicitud a internet.",
+      l: ["Los subtítulos del vídeo y el texto de los subtítulos solo se envían cuando pulsas Traducir o Doblar, y solo al servicio que elegiste: generativelanguage.googleapis.com con tu propia clave de Gemini, o sub-ify.site (Subify Server).",
+        "Las líneas traducidas (texto original y traducción, nunca claves, audio ni datos de cuenta) también se añaden a la caché compartida de traducciones de sub-ify.site, para que otros no paguen otra vez por el mismo vídeo.",
+        "Tu clave de API se queda en este dispositivo, en el almacenamiento local del navegador, y solo se envía al servicio que la emitió."],
+      tel: "Enviar a sub-ify.site recuentos de uso diarios anónimos (opcional)", pol: "Privacy Policy / Política de privacidad", ok: "Acepto y continúo", no: "Ahora no", back: "Necesitas aceptar este aviso para usar la extensión." },
+    tr: { t: "Başlamadan önce: verilerin nereye gidiyor", p: "Sen kabul edene kadar eklenti internete hiçbir istek göndermez.",
+      l: ["Videonun altyazıları ve başlık metni yalnızca Çevir veya Dublaj düğmesine bastığında ve yalnızca seçtiğin servise gönderilir: kendi Gemini anahtarınla generativelanguage.googleapis.com ya da sub-ify.site (Subify Server).",
+        "Çevrilen satırlar (özgün metin ve çeviri; anahtar, ses ve hesap bilgisi asla) başkaları aynı video için tekrar ödemesin diye sub-ify.site üzerindeki ortak çeviri önbelleğine de eklenir.",
+        "API anahtarın bu cihazda, tarayıcının yerel depolamasında kalır ve yalnızca onu veren servise gönderilir."],
+      tel: "sub-ify.site'a anonim günlük kullanım sayıları gönder (isteğe bağlı)", pol: "Privacy Policy / Gizlilik Politikası", ok: "Kabul ediyorum, devam et", no: "Şimdi değil", back: "Eklentiyi kullanmak için bu bildirimi kabul etmelisin." },
+    fr: { t: "Avant de commencer : où vont vos données", p: "Tant que vous n'avez pas accepté, l'extension n'envoie aucune requête sur internet.",
+      l: ["Les sous-titres de la vidéo et le texte des légendes ne sont envoyés que lorsque vous cliquez sur Traduire ou Doubler, et uniquement au service que vous avez choisi : generativelanguage.googleapis.com avec votre propre clé Gemini, ou sub-ify.site (Subify Server).",
+        "Les lignes traduites (texte d'origine et traduction, jamais les clés, l'audio ni les données de compte) sont aussi ajoutées au cache de traduction partagé de sub-ify.site, pour que d'autres ne paient pas deux fois la même vidéo.",
+        "Votre clé API reste sur cet appareil, dans le stockage local du navigateur, et n'est envoyée qu'au service qui l'a émise."],
+      tel: "Envoyer à sub-ify.site des compteurs d'usage quotidiens anonymes (facultatif)", pol: "Privacy Policy / Politique de confidentialité", ok: "J'accepte et je continue", no: "Pas maintenant", back: "Vous devez accepter cet avis pour utiliser l'extension." },
+    de: { t: "Bevor es losgeht: wohin deine Daten gehen", p: "Bis du zustimmst, sendet die Erweiterung keine Anfragen ins Internet.",
+      l: ["Videountertitel und Untertiteltext werden nur gesendet, wenn du auf Übersetzen oder Synchronisieren klickst, und nur an den Dienst, den du gewählt hast: generativelanguage.googleapis.com mit deinem eigenen Gemini-Schlüssel oder sub-ify.site (Subify Server).",
+        "Übersetzte Zeilen (Originaltext und Übersetzung, nie Schlüssel, Audio oder Kontodaten) kommen außerdem in den gemeinsamen Übersetzungscache auf sub-ify.site, damit andere nicht erneut für dasselbe Video zahlen.",
+        "Dein API-Schlüssel bleibt auf diesem Gerät im lokalen Speicher des Browsers und wird nur an den Dienst gesendet, der ihn ausgestellt hat."],
+      tel: "Anonyme tägliche Nutzungszahlen an sub-ify.site senden (optional)", pol: "Privacy Policy / Datenschutzerklärung", ok: "Zustimmen und weiter", no: "Jetzt nicht", back: "Du musst diesen Hinweis akzeptieren, um die Erweiterung zu nutzen." }
+  };
+  const lang = () => {
+    let l = "";
+    try { l = localStorage.getItem("subify_popup_language") || localStorage.getItem("subify_ui_language") || ""; } catch (_) {}
+    if (!T[l]) l = /^fa/i.test(navigator.language || "") ? "fa" : "en";
+    return l;
+  };
+  const el = (tag, css, text) => { const n = document.createElement(tag); if (css) n.style.cssText = css; if (text != null) n.textContent = text; return n; };
+  function show() {
+    const l = lang(), s = T[l], rtl = l === "fa" || l === "ar";
+    const wrap = el("div", "position:fixed;inset:0;z-index:2147483647;background:rgba(8,12,20,.94);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:14px;font:13px/1.65 system-ui,'Vazirmatn',Tahoma,sans-serif;color:#eef2fa");
+    wrap.dir = rtl ? "rtl" : "ltr";
+    wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "true"); wrap.setAttribute("aria-label", s.t);
+    const card = el("div", "max-width:520px;width:100%;background:#151b24;border:1px solid #2a3447;border-radius:16px;padding:16px");
+    card.appendChild(el("h2", "margin:0 0 6px;font-size:16px", s.t));
+    card.appendChild(el("p", "margin:0 0 10px;color:#b8c2d6", s.p));
+    const ul = el("ul", "margin:0 0 12px;padding:0 18px;display:grid;gap:8px");
+    s.l.forEach((x) => ul.appendChild(el("li", "", x)));
+    card.appendChild(ul);
+    const lab = el("label", "display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;cursor:pointer");
+    const cb = el("input"); cb.type = "checkbox"; cb.style.cssText = "margin-top:4px;flex:none";
+    lab.appendChild(cb); lab.appendChild(el("span", "", s.tel));
+    card.appendChild(lab);
+    const link = el("a", "display:inline-block;margin:0 0 12px;color:#8ab4ff", s.pol);
+    link.href = POLICY; link.target = "_blank"; link.rel = "noopener noreferrer";
+    card.appendChild(link);
+    const note = el("div", "display:none;margin:0 0 10px;color:#ffb4a8", s.back);
+    card.appendChild(note);
+    const row = el("div", "display:flex;gap:8px");
+    const ok = el("button", "flex:1;padding:10px 12px;border:0;border-radius:10px;background:#8ab4ff;color:#0b1220;font:inherit;font-weight:700;cursor:pointer", s.ok);
+    const no = el("button", "padding:10px 12px;border:1px solid #2a3447;border-radius:10px;background:transparent;color:#eef2fa;font:inherit;cursor:pointer", s.no);
+    ok.type = no.type = "button";
+    ok.onclick = async () => {
+      try { await api.storage.local.set({ [KEY]: { v: 1, at: Date.now(), telemetry: cb.checked } }); } catch (_) {}
+      wrap.remove();
+      location.reload(); // pages re-run their startup requests now that consent is stored
+    };
+    no.onclick = () => { note.style.display = "block"; if (/popup\.html/.test(location.pathname)) setTimeout(() => window.close(), 900); };
+    row.appendChild(ok); row.appendChild(no); card.appendChild(row);
+    wrap.appendChild(card);
+    (document.body || document.documentElement).appendChild(wrap);
+    ok.focus();
+  }
+  async function init() {
+    let c = null;
+    try { c = (await api.storage.local.get(KEY))[KEY]; } catch (_) {}
+    if (!(c && Number(c.v) >= 1)) show();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();

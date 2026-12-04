@@ -1,12 +1,14 @@
 {
   "manifest_version": 2,
-  "name": "Subify lite",
+  "name": "Subify Lite",
   "short_name": "Subify lite",
-  "version": "2.11.1",
+  "version": "2.13.0",
   "description": "ترجمه مستقیم زیرنویس زمان‌بندی‌شده YouTube با Cache ابری پایدار، ترجمه پیش‌دستانه و خروجی SRT، VTT و TXT.",
+  "homepage_url": "https://sub-ify.site/privacy",
   "options_page": "options.html",
   "background": {
     "scripts": [
+      "sfy-consent-gate.js",
       "learning-core.js",
       "page-translate-core.js",
       "trial-core.js",
@@ -21,7 +23,6 @@
     "alarms",
     "activeTab",
     "downloads",
-    "tabs",
     "scripting",
     "https://www.youtube.com/*",
     "https://m.youtube.com/*",
@@ -31,8 +32,8 @@
     "https://api.openai.com/*",
     "https://sub-ify.site/*",
     "https://app.sub-ify.site/*",
+    "https://my.sub-ify.site/*",
     "https://api.dictionaryapi.dev/*",
-    "<all_urls>",
     "cookies"
   ],
   "content_scripts": [
@@ -81,6 +82,7 @@
       ],
       "all_frames": true,
       "js": [
+        "sfy-dubsync.js",
         "learning-core.js",
         "subtitle-overlay.js"
       ],
@@ -133,12 +135,20 @@
       "strict_min_version": "140.0",
       "data_collection_permissions": {
         "required": [
-          "none"
+          "websiteContent",
+          "browsingActivity"
+        ],
+        "optional": [
+          "technicalAndInteraction"
         ]
       }
     },
     "gecko_android": {
       "strict_min_version": "142.0"
     }
-  }
+  },
+  "optional_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ]
 }

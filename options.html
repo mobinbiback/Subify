@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
+<script src="sfy-consent-gate.js"></script>
   <meta name="sby-build" content="4d6f62696e626962616b">
 
 <meta charset="utf-8">
@@ -12,8 +13,8 @@
 @font-face{font-family:"VazirUI";src:url("fonts/Vazirmatn-Light.ttf") format("truetype");font-weight:300;font-style:normal;font-display:swap}
 @font-face{font-family:"EstedadUI";src:url("fonts/Estedad-Regular.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"EstedadUI";src:url("fonts/Estedad-Medium.ttf") format("truetype");font-weight:500 800;font-style:normal;font-display:swap}
-:root{color-scheme:dark;--bg:#0b0f15;--surface:#121826;--surface2:#171f2e;--surface3:#0d1219;--border:#232e3f;--ink:#f5f7fa;--muted:#aab3c2;--accent:#7c5cff;--accent-soft:#201b3b;--green:#25d8a0;--red:#ff6b7a;--warning:#e6b866;--warning-bg:#2b2414;--danger-bg:#2b171b;--shadow:0 16px 44px rgba(0,0,0,.34)}
-:root[data-theme="light"]{color-scheme:light;--bg:#f6f7fb;--surface:#fff;--surface2:#f8f9fc;--surface3:#f1f3f8;--border:#e4e7ef;--ink:#171a23;--muted:#586174;--accent:#5446d8;--accent-soft:#efedff;--green:#158a63;--red:#d94a59;--warning:#8b6326;--warning-bg:#fff8e9;--danger-bg:#fff1f2;--shadow:0 8px 24px rgba(25,30,50,.055)}
+:root{color-scheme:dark;--bg:#07070A;--surface:#0E0D14;--surface2:#171f2e;--surface3:#0d1219;--border:#1E1C28;--ink:#f5f7fa;--muted:#aab3c2;--accent:#7c5cff;--accent-soft:#201b3b;--green:#25d8a0;--red:#ff6b7a;--warning:#e6b866;--warning-bg:#2b2414;--danger-bg:#2b171b;--shadow:0 16px 44px rgba(0,0,0,.34)}
+:root[data-theme="light"]{color-scheme:light;--bg:#F6F4F9;--surface:#FFFFFF;--surface2:#f8f9fc;--surface3:#f1f3f8;--border:#E4E1EC;--ink:#171a23;--muted:#586174;--accent:#5446d8;--accent-soft:#efedff;--green:#158a63;--red:#d94a59;--warning:#8b6326;--warning-bg:#fff8e9;--danger-bg:#fff1f2;--shadow:0 8px 24px rgba(25,30,50,.055)}
 *{box-sizing:border-box}html{scroll-behavior:smooth}html,body{margin:0;padding:0}body{background:var(--bg);color:var(--ink);font:14px/1.75 "VazirUI",sans-serif;-webkit-font-smoothing:antialiased}.wrap{max-width:980px;margin:auto;padding:34px 28px 72px}
 header{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:4px 0 22px;border-bottom:1px solid var(--border)}header>div:first-child{min-width:0}h1{margin:0;color:var(--ink);font:700 27px/1 "EstedadUI","VazirUI",sans-serif;letter-spacing:-.02em}header p{margin:6px 0 0;color:var(--muted);font-size:12px}header .header-actions{display:flex;align-items:center;gap:8px}.theme-btn{width:38px;height:38px;padding:0;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--ink);font-size:16px;cursor:pointer;transition:.15s}.theme-btn:hover{border-color:var(--accent);transform:translateY(-1px)}header .badge{padding:6px 11px;border:1px solid var(--border);border-radius:999px;background:var(--surface);font-size:11px;color:var(--muted);white-space:nowrap}
 .section{margin-top:26px}.section h2{display:flex;align-items:center;gap:8px;margin:0 0 10px;color:var(--ink);font:700 13px/1.4 "EstedadUI","VazirUI",sans-serif}.section h2:before{content:"";width:3px;height:14px;border-radius:99px;background:var(--accent)}
@@ -26,8 +27,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:24px;pa
 @media(max-width:760px){.wrap{padding:24px 16px 56px}.grid{grid-template-columns:1fr}.wide{grid-column:auto}.intro{align-items:flex-start;flex-direction:column}}
 
 /* SUBIFY UI/UX REFRESH — visual-only layer. */
-:root{--bg:#080b10;--surface:#10151d;--surface2:#151c26;--surface3:#0c1118;--border:#222b38;--ink:#f5f7fa;--muted:#aab3c2;--accent:#7c5cff;--accent-ink:#b4a6ff;--accent-soft:#18152e;--green:#32d6a0;--red:#ff6878;--warning:#d6b46a;--warning-bg:#17140d;--danger-bg:#241115;--shadow:0 18px 50px rgba(0,0,0,.24)}
-:root[data-theme="light"]{--bg:#f5f6fa;--surface:#fff;--surface2:#f4f5f9;--surface3:#eceef4;--border:#e2e5ed;--ink:#161a24;--muted:#586174;--accent:#5446d8;--accent-ink:#5446d8;--accent-soft:#f0edff;--green:#0f6e52;--red:#b8323f;--warning:#8b6326;--warning-bg:#fff8e9;--danger-bg:#fff1f2;--shadow:0 14px 34px rgba(30,30,60,.08)}
+:root{--bg:#07070A;--surface:#0E0D14;--surface2:#151c26;--surface3:#0c1118;--border:#1E1C28;--ink:#f5f7fa;--muted:#aab3c2;--accent:#7c5cff;--accent-ink:#b4a6ff;--accent-soft:#18152e;--green:#32d6a0;--red:#ff6878;--warning:#d6b46a;--warning-bg:#17140d;--danger-bg:#241115;--shadow:0 18px 50px rgba(0,0,0,.24)}
+:root[data-theme="light"]{--bg:#F6F4F9;--surface:#FFFFFF;--surface2:#f4f5f9;--surface3:#eceef4;--border:#E4E1EC;--ink:#161a24;--muted:#586174;--accent:#5446d8;--accent-ink:#5446d8;--accent-soft:#f0edff;--green:#0f6e52;--red:#b8323f;--warning:#8b6326;--warning-bg:#fff8e9;--danger-bg:#fff1f2;--shadow:0 14px 34px rgba(30,30,60,.08)}
 body{font-family:"VazirUI",sans-serif;background:radial-gradient(circle at 50% -10%,color-mix(in srgb,var(--accent) 8%,transparent),transparent 32%),var(--bg);color:var(--ink)}
 .wrap{max-width:1000px;padding:34px 28px 72px}
 header{padding:4px 0 22px;border-bottom:1px solid var(--border)}
@@ -56,7 +57,7 @@ h1{font-family:"EstedadUI","VazirUI",sans-serif;font-size:28px;letter-spacing:-.
 html,body{background:var(--bg)!important}
 body{position:relative;isolation:isolate;overflow-x:hidden;background:linear-gradient(180deg,#05070c,#080c14 55%,#05070c)!important}
 :root[data-theme="light"] body{background:linear-gradient(180deg,#f7f9fc,#edf2f8 72%,#eaf0f7)!important}
-body::before,body::after{content:"";position:fixed;inset:-28% -20%;z-index:-2;pointer-events:none;filter:blur(70px) saturate(135%);mix-blend-mode:screen;opacity:.48;will-change:transform}
+body::before,body::after{content:"";position:fixed;inset:-28% -20%;z-index:-2;pointer-events:none;mix-blend-mode:screen;opacity:.48;will-change:transform}
 body::before{background:conic-gradient(from 216deg at 48% 54%,transparent 0 28deg,rgba(121,87,255,.48) 68deg,transparent 112deg,rgba(69,225,203,.34) 165deg,transparent 205deg,rgba(92,141,255,.25) 245deg,transparent 304deg,rgba(228,88,187,.20) 332deg,transparent 360deg);animation:opts-ribbon-a 50s ease-in-out infinite alternate}
 body::after{background:radial-gradient(closest-side at 22% 25%,rgba(74,224,207,.28),transparent 68%),radial-gradient(closest-side at 76% 32%,rgba(130,98,255,.34),transparent 68%),radial-gradient(closest-side at 52% 82%,rgba(255,109,196,.12),transparent 66%);animation:opts-ribbon-b 58s ease-in-out infinite alternate;opacity:.36}
 @keyframes opts-ribbon-a{0%{transform:translate(-4%,1%) rotate(-2deg) scale(1)}50%{transform:translate(3%,-2%) rotate(3deg) scale(1.05)}100%{transform:translate(-2%,4%) rotate(-1deg) scale(1.02)}}
@@ -67,21 +68,21 @@ header{padding:8px 0 24px!important;border-bottom:1px solid var(--border)!import
 header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,rgba(138,107,255,.44),rgba(88,216,255,.18),transparent)}
 h1{font-size:31px!important;letter-spacing:-.04em!important}
 header p{font-size:11px!important;opacity:.82}
-header .header-actions{gap:8px!important}.theme-btn{background:rgba(255,255,255,.045)!important;border-color:var(--border)!important;border-radius:13px!important;backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 26px rgba(0,0,0,.12)}
-header .badge{background:rgba(255,255,255,.045)!important;border-color:var(--border)!important;backdrop-filter:blur(18px);padding:7px 12px!important}
+header .header-actions{gap:8px!important}.theme-btn{background:rgba(255,255,255,.045)!important;border-color:var(--border)!important;border-radius:13px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 26px rgba(0,0,0,.12)}
+header .badge{background:rgba(255,255,255,.045)!important;border-color:var(--border)!important;padding:7px 12px!important}
 .section{margin-top:28px!important}.section h2{font-size:13px!important;margin-bottom:11px!important}.section h2:before{background:linear-gradient(180deg,var(--accent),#58d8ff)!important;box-shadow:0 0 16px rgba(124,92,255,.35)}
 .card{
   background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.018))!important;
   border:1px solid var(--border)!important;border-radius:22px!important;box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.06)!important;
-  backdrop-filter:blur(24px) saturate(135%)!important;-webkit-backdrop-filter:blur(24px) saturate(135%)!important;
+  
   padding:22px!important;
 }
-.intro{position:relative;overflow:hidden;padding:25px!important}.intro::before{content:"";position:absolute;width:260px;height:180px;left:-50px;top:-90px;background:radial-gradient(circle,rgba(124,92,255,.20),transparent 68%);filter:blur(10px);pointer-events:none}.intro strong{font-size:14px!important;position:relative}.intro p{font-size:10.7px!important;position:relative}
-.grid{gap:14px!important}.field{gap:7px!important}label{font-size:10.6px!important;color:var(--ink)!important}input,select{min-height:44px!important;border-radius:13px!important;background:rgba(6,10,16,.46)!important;border-color:var(--border)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)!important;color:var(--ink)!important;font-size:11.6px!important;backdrop-filter:blur(14px)}
+.intro{position:relative;overflow:hidden;padding:25px!important}.intro::before{content:"";position:absolute;width:260px;height:180px;left:-50px;top:-90px;background:radial-gradient(circle,rgba(124,92,255,.20),transparent 68%);pointer-events:none}.intro strong{font-size:14px!important;position:relative}.intro p{font-size:10.7px!important;position:relative}
+.grid{gap:14px!important}.field{gap:7px!important}label{font-size:10.6px!important;color:var(--ink)!important}input,select{min-height:44px!important;border-radius:13px!important;background:rgba(6,10,16,.46)!important;border-color:var(--border)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)!important;color:var(--ink)!important;font-size:11.6px!important;}
 :root[data-theme="light"] input,:root[data-theme="light"] select{background:rgba(255,255,255,.66)!important}
 input:focus,select:focus{border-color:rgba(138,107,255,.60)!important;box-shadow:0 0 0 3px rgba(124,92,255,.10),0 0 0 1px rgba(138,107,255,.18) inset!important}
 input[type="range"]{accent-color:var(--accent)!important}.hint{font-size:9.5px!important}
-.notice{border-radius:14px!important;font-size:10.3px!important;background:var(--warning-bg)!important;border-color:color-mix(in srgb,var(--warning) 24%,var(--border))!important;backdrop-filter:blur(14px)!important}
+.notice{border-radius:14px!important;font-size:10.3px!important;background:var(--warning-bg)!important;border-color:color-mix(in srgb,var(--warning) 24%,var(--border))!important;}
 .check{border-radius:14px!important;background:rgba(255,255,255,.035)!important;border-color:var(--border)!important}
 .actions button{border-radius:12px!important;min-height:42px!important;background:rgba(255,255,255,.04)!important;border-color:var(--border)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
 .actions button:hover{transform:translateY(-1px);background:rgba(255,255,255,.07)!important;border-color:rgba(255,255,255,.14)!important}
@@ -97,6 +98,23 @@ input[type="range"]{accent-color:var(--accent)!important}.hint{font-size:9.5px!i
 input[type=checkbox]{width:18px!important;height:18px!important;min-height:0!important;padding:0!important;margin:0;flex:none;accent-color:var(--accent);box-shadow:none!important;background:transparent!important;border-radius:5px}
 .check-row{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:12px!important;color:var(--ink);padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface2)}
 .check-row span{font-size:12px}
+/* v2.12.0: member and wallet hero (home panel). Frosted card, live balance, top-up and the per-minute price of each model. */
+.member-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 18px;align-items:center;padding:20px!important;margin-top:14px;background:color-mix(in srgb,var(--surface) 82%,transparent)!important;}
+.mh-wallet{display:flex;flex-direction:column;gap:4px;min-width:0}
+.mh-status{align-self:flex-start;font-size:11px;padding:3px 10px;border-radius:999px;border:1px solid var(--border);color:var(--muted)}
+.mh-status.on{color:var(--green);border-color:color-mix(in srgb,var(--green) 40%,transparent)}
+.mh-label{font-size:11.5px;color:var(--muted);margin-top:4px}
+.mh-balance{font:700 26px/1.2 "EstedadUI","VazirUI",sans-serif;color:var(--ink);overflow-wrap:anywhere}
+.mh-unit{font-size:13px;color:var(--muted);font-weight:500}
+.mh-state{font-size:11.5px;color:var(--muted)}
+.mh-cta{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 18px;border-radius:12px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none;white-space:nowrap}
+.mh-cta:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.mh-prices{grid-column:1/-1;border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:6px}
+.mh-prices-head,.mh-price-row{display:flex;justify-content:space-between;gap:12px;font-size:12px}
+.mh-prices-head{color:var(--muted);font-size:11px}
+.mh-price-row b{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.mh-price-row span:first-child{overflow-wrap:anywhere;min-width:0}
+@media (max-width:560px){.member-hero{grid-template-columns:1fr}.mh-cta{width:100%}}
 </style>
 
 <style>
@@ -122,7 +140,7 @@ input[type=checkbox]{width:18px!important;height:18px!important;min-height:0!imp
   background:linear-gradient(135deg,rgba(255,255,255,.13),rgba(255,255,255,.045))!important;
   border:1px solid rgba(255,255,255,.16)!important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.13),inset 0 -1px 0 rgba(0,0,0,.16),0 8px 22px rgba(0,0,0,.22)!important;
-  backdrop-filter:blur(16px) saturate(170%)!important;-webkit-backdrop-filter:blur(16px) saturate(170%)!important;
+  
   transition:background .28s ease,border-color .28s ease,box-shadow .28s ease,transform .18s ease!important;
 }
 #themeToggle::before{content:"";position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:50%;background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(215,224,236,.64));border:1px solid rgba(255,255,255,.72);box-shadow:0 3px 10px rgba(0,0,0,.24),inset 0 1px 1px rgba(255,255,255,.9);transition:transform .36s cubic-bezier(.34,1.45,.5,1),background .28s ease}
@@ -134,11 +152,11 @@ input[type=checkbox]{width:18px!important;height:18px!important;min-height:0!imp
 :root[data-theme="light"] #themeToggle::after{content:"☀";left:auto;right:10px;color:#6d5bf3;text-shadow:none}
 
 /* Admin surfaces: same frosted language as the popup, without touching behavior. */
-.card,.intro,.custom-management-card{backdrop-filter:blur(22px) saturate(145%);-webkit-backdrop-filter:blur(22px) saturate(145%);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.07)!important}
+.card,.intro,.custom-management-card{box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.07)!important}
 .section-heading-row{margin-bottom:2px}
 .custom-management-card{border-radius:22px!important;background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025))!important}
 .custom-intro-icon{border-radius:16px!important;box-shadow:0 12px 28px rgba(111,83,246,.22),inset 0 1px 0 rgba(255,255,255,.20)!important}
-.custom-flow span{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.custom-flow span{box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
 .actions .primary{box-shadow:0 10px 26px color-mix(in srgb,var(--accent) 22%,transparent),inset 0 1px 0 rgba(255,255,255,.14)!important}
 .subify-site-link{display:inline-flex;align-items:center;gap:7px;margin-top:18px;color:var(--muted)!important;text-decoration:none;font-size:11px;opacity:.82;transition:.18s ease}
 .subify-site-link:hover{color:var(--accent)!important;opacity:1}
@@ -149,7 +167,7 @@ input[type=checkbox]{width:18px!important;height:18px!important;min-height:0!imp
 .wrap{max-width:1180px!important}
 .dash-layout{display:grid;grid-template-columns:212px minmax(0,1fr);gap:26px;align-items:start;margin-top:26px}
 .dash-main{min-width:0}
-.dash-nav{position:sticky;top:18px;display:flex;flex-direction:column;gap:4px;padding:10px;border-radius:22px;border:1px solid var(--border);background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.018));box-shadow:var(--shadow);backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%)}
+.dash-nav{position:sticky;top:18px;display:flex;flex-direction:column;gap:4px;padding:10px;border-radius:22px;border:1px solid var(--border);background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.018));box-shadow:var(--shadow);}
 .dash-nav a{display:flex;align-items:center;gap:11px;min-height:42px;padding:8px 12px;border-radius:14px;color:var(--muted);text-decoration:none;font-size:12px;font-weight:600;white-space:nowrap;transition:background-color .16s,color .16s,box-shadow .16s}
 .dash-nav a:hover{color:var(--ink);background:rgba(255,255,255,.05)}
 .dash-nav a:focus-visible,.quick-links a:focus-visible,.help-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -284,7 +302,7 @@ html[dir="ltr"] body{direction:ltr;text-align:left}
 html:not([lang="fa"]):not([lang="ar"]) body,html:not([lang="fa"]):not([lang="ar"]) body *{font-family:"InterUI","VazirUI",Tahoma,sans-serif!important}
 </style>
 <style id="wn-style">
-.wn-backdrop{position:fixed;inset:0;background:rgba(5,8,15,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:grid;place-items:center;z-index:100;padding:16px}
+.wn-backdrop{position:fixed;inset:0;background:rgba(5,8,15,.62);display:grid;place-items:center;z-index:100;padding:16px}
 .wn-backdrop[hidden]{display:none}
 .wn-dialog{width:min(460px,100%);max-height:calc(100vh - 32px);overflow:auto;border-radius:22px;padding:20px;background:rgba(20,26,40,.96);border:1px solid rgba(124,92,255,.35);color:#eef1f8;box-shadow:0 30px 80px rgba(0,0,0,.5)}
 .wn-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;opacity:.75;margin-bottom:8px}
@@ -301,6 +319,7 @@ html:not([lang="fa"]):not([lang="ar"]) body,html:not([lang="fa"]):not([lang="ar"
 .wn-actions button{background:#7c5cff;border:0}
 .wn-support{background:transparent;border:1px solid rgba(255,255,255,.22)}
 </style>
+<link rel="stylesheet" href="options.css"/>
 </head>
 <body><div class="sfy-stars" aria-hidden="true"><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i></div>
 <main class="wrap">
@@ -312,9 +331,8 @@ html:not([lang="fa"]):not([lang="ar"]) body,html:not([lang="fa"]):not([lang="ar"
 <div class="dash-layout">
   <nav class="dash-nav" aria-label="بخش‌های پنل">
     <a href="#dashboard" data-nav="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>خانه</span></a>
-    <a href="#translate" data-nav="translate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>ترجمه و دوبله</span></a>
+    <a href="#settings" data-nav="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>تنظیمات</span></a>
     <a href="#learning" data-nav="learning"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span>یادگیری</span></a>
-    <a href="#keys" data-nav="keys"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14 9l3 3"/></svg><span>کلیدها و سرویس‌ها</span></a>
     <a href="#account" data-nav="account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>حساب و پشتیبانی</span></a>
   </nav>
 
@@ -348,98 +366,15 @@ html:not([lang="fa"]):not([lang="ar"]) body,html:not([lang="fa"]):not([lang="ar"
         <div class="field wide"><label>پلتفرم‌های پرکاربرد (ثانیه‌های پردازش‌شدهٔ صدا)</label><div id="lrnPlatforms">…</div></div>
       </div></div>
     </section>
-    <section class="dash-panel" data-panel="translate" id="translate">
-      <div class="panel-title"><h2>ترجمه و دوبله</h2><p>موتور ترجمه، زبان‌ها و صدای دوبله. تنظیمات پیشرفته را فقط وقتی لازم است باز کن.</p></div>
-      <div class="section"><h2>دوبله</h2><div class="card grid">
-        <div class="field"><label for="engine">موتور دوبله</label><select id="engine"><option value="live">Live Translate</option><option value="chunked">Chunked fallback</option></select></div>
-        <details class="field wide adv-box"><summary>تنظیمات پیشرفته: مدل‌ها و زمان ضبط</summary><div class="grid">
-        <div class="field"><label for="liveModel">مدل Live</label><select id="liveModel"><option value="gemini-3.5-live-translate-preview">gemini-3.5-live-translate-preview</option></select></div>
-        <div class="field"><label for="liveVoice">صدای Live</label><select id="liveVoice"><option value="auto">Auto، هماهنگ با گوینده</option><option value="Charon">Charon</option><option value="Puck">Puck</option><option value="Fenrir">Fenrir</option><option value="Orus">Orus</option><option value="Leda">Leda</option><option value="Kore">Kore</option><option value="Aoede">Aoede</option><option value="Zephyr">Zephyr</option></select></div>
-        <div class="field"><label for="sttModel">مدل تشخیص (STT)</label><select id="sttModel"><option value="gemini-3.5-flash">gemini-3.5-flash (پیش‌فرض)</option><option value="gemini-3-flash">gemini-3-flash</option><option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option></select><div class="hint">پیش‌فرض روی gemini-3.5-flash قرار دارد.</div></div>
-        <div class="field"><label for="ttsModel">مدل صدا (TTS)</label><select id="ttsModel"><option value="gemini-3.1-flash-tts-preview">gemini-3.1-flash-tts-preview (پیش‌فرض)</option><option value="gemini-2.5-flash-preview-tts">gemini-2.5-flash-preview-tts</option></select><div class="hint">پیش‌فرض روی gemini-3.1-flash-tts-preview قرار دارد.</div></div>
-        <div class="field"><label for="recordMaxSeconds">حداکثر ضبط، دقیقه</label><input id="recordMaxSeconds" type="number" min="5" max="240" step="5"></div>
-        </div></details>
-        <div class="field check"><input id="autoFallback" type="checkbox"><label for="autoFallback">اگر Live در دسترس نبود، خودکار به Chunked برود</label></div>
-        <div class="field check"><input id="recordSession" type="checkbox"><label for="recordSession">جلسهٔ دوبله برای خروجی ذخیره شود</label></div>
-        <div class="field check wide"><input id="skipPersian" type="checkbox"><label for="skipPersian">اگر منبع فارسی است، دوبله انجام نشود</label></div>
-        <div class="field wide"><label for="skipLangs">زبان‌هایی که بلدی (کد، جدا با ویرگول، مثلاً en, es). دوبله نمی‌شوند.</label><input id="skipLangs" type="text" dir="ltr" placeholder="en, es"></div>
-        <div class="field"><label for="subtitleDomain">حوزه‌ی ویدیو برای ترجمه</label><select id="subtitleDomain"><option value="general">عمومی</option><option value="software">مهندسی نرم‌افزار</option><option value="medicine">پزشکی</option><option value="law">حقوق</option><option value="slang">عامیانه و اسلنگ</option></select></div>
-        <div class="actions wide dash-actions-row"><button id="saveBtn" class="primary" type="button">ذخیره تنظیمات</button><span id="saved" class="saved">ذخیره شد</span></div>
-      </div></div>
-    </section>
-    <section class="dash-panel" data-panel="learning" id="learning">
-      <div class="panel-title"><h2>یادگیری</h2><p>مرور لغت‌های ذخیره‌شده و تنظیمات یادگیری. دکمهٔ «یادگیری» توی پاپ‌آپ افزونه مستقیم صفحهٔ مرور لغت‌ها رو باز می‌کنه.</p></div>
-      <div class="section" id="learn-tools">
-        <h2>یادگیری و ابزارها</h2>
-        <div class="card">
-          <p class="hint">این ابزارها را از همین‌جا باز کن.</p>
-          <p class="learn-tools-lang"><span>زبان یادگیری فعلی</span> <b id="toolsLangView">…</b></p>
-          <div class="quick-links">
-            <a href="learn.html" target="_blank" rel="noopener"><span>یادگیری و مرور لغت</span><small>لغت‌های ذخیره‌شده را با مرور هوشمند یاد بگیر و خروجی Anki بگیر.</small></a>
-            <a href="storyboard.html" target="_blank" rel="noopener"><span>Storyboard</span><small>صحنه‌های ترجمه‌شدهٔ ویدیو را کنار هم نگه دار.</small></a>
-            <a href="roleplay.html" target="_blank" rel="noopener"><span>نقش‌آفرینی</span><small>با یک نقش، گفت‌وگوی واقعی تمرین کن.</small></a>
-            <a href="writer.html" target="_blank" rel="noopener"><span>نوشتن از ویدیو</span><small>از روی ویدیو بنویس و نوشته‌ات را اصلاح بگیر.</small></a>
-            <a href="shadow.html" target="_blank" rel="noopener"><span>تمرین تلفظ</span><small>جمله را بشنو و همان‌طور تکرار کن.</small></a>
-            <a href="chat.html" target="_blank" rel="noopener"><span>گفت‌وگو با ویدیو</span><small>دربارهٔ ویدیو سؤال بپرس و جواب بگیر.</small></a>
-            <a href="summary.html" target="_blank" rel="noopener"><span>خلاصهٔ ویدیو</span><small>خلاصه و لغت‌های مهم ویدیو را بگیر.</small></a>
+    <section class="dash-panel" data-panel="settings" id="settings">
+      <div class="panel-title"><h2>تنظیمات</h2><p>موتور ترجمه، دوبله و واژه‌نامه. هر بخش یک کارت جداست و با کلیک روی عنوانش باز یا بسته می‌شود.</p></div>
+      <div class="bento">
+        <details class="card bento-card fold bento-wide" open id="keys"><summary><h3 class="bento-title">موتور ترجمه</h3><span class="fold-chev" aria-hidden="true"></span></summary><div class="fold-body">
+          <div class="engine-choice">
+            <button type="button" class="engine-card" id="engineServer" aria-pressed="false"><b>Subify Server (پیشنهادی)</b><small>بدون نیاز به کلید. هزینه از کیف پول Subify کم می‌شود.</small><span class="bento-pill">در حال استفاده</span></button>
+            <button type="button" class="engine-card" id="enginePersonal" aria-pressed="false"><b>کلید API شخصی</b><small>با کلید خودت ترجمه می‌شود (Gemini، OpenRouter، OpenAI یا سرویس سفارشی). از کیف پول چیزی کم نمی‌شود.</small><span class="bento-pill">در حال استفاده</span></button>
           </div>
-        </div>
-      </div>
-      <div class="section"><div class="quick-links"><a href="learn.html" target="_blank" rel="noopener"><span>مرور لغت‌ها</span><small>صفحهٔ کامل لغت‌ها و مرور</small></a></div></div>
-
-      <div class="section" id="vocab-review"><h2>مرور لغت</h2><div class="card">
-        <div class="notice">همهٔ اعداد زیر از داده‌های ذخیره‌شدهٔ همین دستگاه خوانده می‌شن و چیزی تخمین زده نمی‌شه. زمان تماشای ویدیو اندازه‌گیری نمی‌شه، پس نشان داده نمی‌شه.</div>
-        <div id="lrnStats" class="grid" style="margin-top:12px"></div>
-        <div class="divider"></div>
-        <div class="grid">
-          <div class="field"><label>زبان‌های لغت‌ها</label><div id="lrnLangs">…</div></div>
-        </div>
-        <div class="divider"></div>
-        <div class="field"><label>آخرین لغت‌های ذخیره‌شده</label><div id="lrnRecent">…</div></div>
-      </div></div>
-
-      <div class="section" id="learning-settings"><h2>تنظیمات یادگیری</h2><div class="card">
-        <div class="notice">این تنظیمات روی زیرنویس سایت‌های پشتیبانی‌شده اعمال می‌شن. لغت‌های ذخیره‌شده طبق وضعیت مرورشان هایلایت می‌شن؛ «تازه» یعنی هنوز یک‌بار هم مرور نشده.</div>
-        <div class="field wide" style="margin-bottom:12px" id="presets"><span class="hint">پیش‌تنظیم‌ها: یک بار بزن و حالت یادگیری، سطح، حوزهٔ ویدیو و صدای اصلی دوبله با هم تنظیم می‌شن و همان لحظه ذخیره می‌شن.</span><div class="actions"><button type="button" data-preset="student">دانشجو</button><button type="button" data-preset="beginner">تازه‌کار</button><button type="button" data-preset="series">سریال و فیلم</button></div></div><div class="grid" style="margin-top:12px">
-          <div class="field"><label for="lrnSmart">حالت تماشا (Smart Watching)</label>
-            <select id="lrnSmart">
-              <option value="relaxed">آرام (تماشای عادی)</option>
-              <option value="learning">یادگیری (هایلایت + پخش دوباره)</option>
-              <option value="active">فعال، یادگیری + توقف بعد از هر جمله</option>
-              <option value="study">مطالعه، یادگیری + توقف روی جمله‌ای که لغت مرور دارد</option>
-            </select><div class="hint" id="lrnSmartNote">حالت فعال روی پخش زنده کار می‌کند. با مکث، زیرنویس‌ها متوقف می‌شوند و اگر ویدیو قابل مکث باشد، پخش هم مکث می‌شود.</div></div>
-          <div class="field"><label for="lrnHighlight">هایلایت لغت‌های ذخیره‌شده</label>
-            <select id="lrnHighlight">
-              <option value="off">بدون هایلایت</option>
-              <option value="saved">همهٔ لغت‌های ذخیره‌شده</option>
-              <option value="new">تازه‌ها (هنوز مرور نشده)</option>
-              <option value="learning">در حال یادگیری</option>
-              <option value="mastered">یادگرفته‌شده</option>
-              <option value="spotlight">نوبت مرور</option>
-            </select><div class="hint"><span class="kw">نوبت مرور</span>: لغت‌هایی که امروز وقت مرورشون رسیده.</div></div>
-          <div class="field"><label for="lrnSpeed">سرعت پخش دوبارهٔ جمله</label>
-            <select id="lrnSpeed"><option value="0.75">۰٫۷۵×</option><option value="0.85">۰٫۸۵×</option><option value="1">۱×</option></select></div>
-          <div class="field"><label class="check-row" for="lrnReplay"><input type="checkbox" id="lrnReplay"><span>دکمهٔ «پخش دوباره» کنار هر جمله</span></label></div>
-          <div class="field wide"><label class="check-row" for="lrnPause"><input type="checkbox" id="lrnPause"><span>فقط در حالت فعال: بعد از هر جمله متوقف شو</span></label></div>
-          <div class="field"><label for="lrnNative">زبان بومی من</label>
-            <select id="lrnNative"><option value="fa">فارسی</option><option value="en">انگلیسی</option><option value="ar">عربی</option><option value="tr">ترکی</option><option value="es">اسپانیایی</option><option value="fr">فرانسوی</option><option value="de">آلمانی</option><option value="it">ایتالیایی</option><option value="pt">پرتغالی</option><option value="ru">روسی</option><option value="ja">ژاپنی</option><option value="ko">کره‌ای</option><option value="zh">چینی</option><option value="hi">هندی</option></select>
-            <div class="hint">زیرنویس، دوبله و توضیح گرامر به این زبان ترجمه می‌شن.</div></div>
-          <div class="field"><label for="lrnTarget">زبان ویدیو (زبانی که یاد می‌گیری)</label>
-            <select id="lrnTarget"><option value="">یکی را انتخاب کن</option><option value="fa">فارسی</option><option value="en">انگلیسی</option><option value="ar">عربی</option><option value="tr">ترکی</option><option value="es">اسپانیایی</option><option value="fr">فرانسوی</option><option value="de">آلمانی</option><option value="it">ایتالیایی</option><option value="pt">پرتغالی</option><option value="ru">روسی</option><option value="ja">ژاپنی</option><option value="ko">کره‌ای</option><option value="zh">چینی</option><option value="hi">هندی</option></select>
-            <div class="hint">هایلایت لغت‌ها و دکمهٔ گرامر فقط روی زیرنویس این زبان فعال می‌شن.</div></div>
-          <div class="field"><label for="lrnCefr">سطح CEFR</label>
-            <select id="lrnCefr"><option value="A1">A1</option><option value="A2">A2</option><option value="B1">B1</option><option value="B2">B2</option><option value="C1">C1</option><option value="C2">C2</option></select></div>
-          <div class="field"><label for="lrnExplain">زبان توضیح گرامر</label>
-            <select id="lrnExplain"><option value="fa">فارسی</option><option value="en">انگلیسی</option><option value="ar">عربی</option><option value="tr">ترکی</option><option value="es">اسپانیایی</option><option value="fr">فرانسوی</option><option value="de">آلمانی</option><option value="it">ایتالیایی</option><option value="pt">پرتغالی</option><option value="ru">روسی</option><option value="ja">ژاپنی</option><option value="ko">کره‌ای</option><option value="zh">چینی</option><option value="hi">هندی</option></select></div>
-        </div>
-        <div class="hint" id="lrnSaved" style="margin-top:8px"></div>
-      </div></div>
-    </section>
-    <section class="dash-panel" data-panel="keys" id="keys">
-      <div class="panel-title"><h2>کلیدها و سرویس‌ها</h2><p>کلید هر سرویس را اینجا بگذار. راهنمای قدم‌به‌قدم هر سرویس در همان کادر است.</p></div>
-      <div class="section" id="api-keys"><h2>کلیدهای API و سرویس‌ها</h2><div class="card">
         <p id="freeAiNote" class="notice" role="note">Subify Server: در حال بررسی…</p>
-        <div class="notice">کلیدها فقط روی همین دستگاه (Storage محلی مرورگر) ذخیره می‌شن و جز به همان سرویسی که انتخاب کردی ارسال نمی‌شن. مدل هر سرویس از تب «ترجمه» در پاپ‌آپ انتخاب می‌شه.</div>
         <div class="key-guide">
           <h4>کلید Gemini رو بگیر (رایگان، حدود ۳ دقیقه)</h4>
           <ol>
@@ -451,6 +386,8 @@ html:not([lang="fa"]):not([lang="ar"]) body,html:not([lang="fa"]):not([lang="ar"
           <p class="key-guide-note">کلید Gemini برای همه‌چیز لازمه: زیرنویس، دوبله، واژه‌نامه و ترجمهٔ زنده. پلن رایگان سقف درخواست داره؛ اگه خطای quota دیدی، یه دقیقه صبر کن.</p>
           <p class="key-guide-note">OpenRouter و OpenAI اختیاری‌ان. اگه کلید داری، همون کادرها رو پر کن.</p>
         </div>
+          <div class="engine-personal" id="api-keys" hidden>
+        <div class="notice">کلیدها فقط روی همین دستگاه (Storage محلی مرورگر) ذخیره می‌شن و جز به همان سرویسی که انتخاب کردی ارسال نمی‌شن. مدل هر سرویس از تب «ترجمه» در پاپ‌آپ انتخاب می‌شه.</div>
         <div class="grid" style="margin-top:12px">
           <div class="field wide"><label for="pk-gemini">Gemini API Key</label><input id="pk-gemini" type="password" placeholder="کلید Gemini" autocomplete="off"><div class="hint">نکته مهم: برای استفاده از Gemini، IP شما باید بدون نشتی (IP Leak) باشد.</div></div>
           <div class="field wide"><label for="pk-openrouter">OpenRouter API Key</label><input id="pk-openrouter" type="password" placeholder="کلید OpenRouter" autocomplete="off"></div>
@@ -463,8 +400,6 @@ html:not([lang="fa"]):not([lang="ar"]) body,html:not([lang="fa"]):not([lang="ar"
           <button id="pk-test-openai" type="button">تست OpenAI</button>
         </div>
         <p class="hint" id="pk-status" style="margin-top:8px"></p>
-      </div>
-
       <div class="card custom-management-card" id="custom-providers" style="margin-top:14px">
           <div class="custom-intro">
             <div class="custom-intro-icon">＋</div>
@@ -494,14 +429,115 @@ html:not([lang="fa"]):not([lang="ar"]) body,html:not([lang="fa"]):not([lang="ar"
           </div>
           <p class="hint" id="cp-status" style="margin-top:8px"></p>
       </div>
+          </div>
+        </div></details>
+        <details class="card bento-card fold" open id="translate"><summary><h3 class="bento-title">دوبله هوشمند</h3><span class="fold-chev" aria-hidden="true"></span></summary><div class="fold-body">
+        <p class="notice bento-note">اگر کلید Gemini خودت را داری، دوبله با همان کلید انجام می‌شود و از کیف پول کم نمی‌شود. بدون کلید Gemini، دوبله از سرور Subify انجام می‌شود و طبق قیمت تعیین‌شده از کیف پول حساب می‌شود.</p>
+          <div class="grid">
+        <div class="field"><label for="engine">موتور دوبله</label><select id="engine"><option value="live">Live Translate</option><option value="chunked">Chunked fallback</option></select></div>
+        <div class="field"><label for="lrnNative">زبان بومی من</label>
+            <select id="lrnNative"><option value="fa">فارسی</option><option value="en">انگلیسی</option><option value="ar">عربی</option><option value="tr">ترکی</option><option value="es">اسپانیایی</option><option value="fr">فرانسوی</option><option value="de">آلمانی</option><option value="it">ایتالیایی</option><option value="pt">پرتغالی</option><option value="ru">روسی</option><option value="ja">ژاپنی</option><option value="ko">کره‌ای</option><option value="zh">چینی</option><option value="hi">هندی</option></select>
+            <div class="hint">زیرنویس، دوبله و توضیح گرامر به این زبان ترجمه می‌شن.</div></div>
+        <details class="field wide adv-box"><summary>تنظیمات پیشرفته: مدل‌ها و زمان ضبط</summary><div class="grid">
+        <div class="field"><label for="liveModel">مدل Live</label><select id="liveModel"><option value="gemini-3.5-live-translate-preview">gemini-3.5-live-translate-preview</option></select></div>
+        <div class="field"><label for="liveVoice">صدای Live</label><select id="liveVoice"><option value="auto">Auto، هماهنگ با گوینده</option><option value="Charon">Charon</option><option value="Puck">Puck</option><option value="Fenrir">Fenrir</option><option value="Orus">Orus</option><option value="Leda">Leda</option><option value="Kore">Kore</option><option value="Aoede">Aoede</option><option value="Zephyr">Zephyr</option></select></div>
+        <div class="field"><label for="sttModel">مدل تشخیص (STT)</label><select id="sttModel"><option value="gemini-3.5-flash">gemini-3.5-flash (پیش‌فرض)</option><option value="gemini-3-flash">gemini-3-flash</option><option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option></select><div class="hint">پیش‌فرض روی gemini-3.5-flash قرار دارد.</div></div>
+        <div class="field"><label for="ttsModel">مدل صدا (TTS)</label><select id="ttsModel"><option value="gemini-3.1-flash-tts-preview">gemini-3.1-flash-tts-preview (پیش‌فرض)</option></select><div class="hint">پیش‌فرض روی gemini-3.1-flash-tts-preview قرار دارد.</div></div>
+        <div class="field"><label for="recordMaxSeconds">حداکثر ضبط، دقیقه</label><input id="recordMaxSeconds" type="number" min="5" max="240" step="5"></div>
+        </div></details>
+        <div class="field check"><input id="autoFallback" type="checkbox"><label for="autoFallback">اگر Live در دسترس نبود، خودکار به Chunked برود</label></div>
+        <div class="field check"><input id="recordSession" type="checkbox"><label for="recordSession">جلسهٔ دوبله برای خروجی ذخیره شود</label></div>
+        <div class="field check wide"><input id="skipPersian" type="checkbox"><label for="skipPersian">اگر منبع فارسی است، دوبله انجام نشود</label></div>
+        <div class="field wide"><label for="skipLangs">زبان‌هایی که بلدی (کد، جدا با ویرگول، مثلاً en, es). دوبله نمی‌شوند.</label><input id="skipLangs" type="text" dir="ltr" placeholder="en, es"></div>
+        <div class="field"><label for="subtitleDomain">حوزه‌ی ویدیو برای ترجمه</label><select id="subtitleDomain"><option value="general">عمومی</option><option value="software">مهندسی نرم‌افزار</option><option value="medicine">پزشکی</option><option value="law">حقوق</option><option value="slang">عامیانه و اسلنگ</option></select></div>
+        <div class="actions wide dash-actions-row"><button id="saveBtn" class="primary" type="button">ذخیره تنظیمات</button><span id="saved" class="saved">ذخیره شد</span></div>
+          </div>
+        </div></details>
+        <details class="card bento-card fold" open id="vocab-review"><summary><h3 class="bento-title">واژه‌نامه</h3><span class="fold-chev" aria-hidden="true"></span></summary><div class="fold-body">
+        <div class="notice">همهٔ اعداد زیر از داده‌های ذخیره‌شدهٔ همین دستگاه خوانده می‌شن و چیزی تخمین زده نمی‌شه. زمان تماشای ویدیو اندازه‌گیری نمی‌شه، پس نشان داده نمی‌شه.</div>
+        <div id="lrnStats" class="grid" style="margin-top:12px"></div>
+        <div class="divider"></div>
+        <div class="grid">
+          <div class="field"><label>زبان‌های لغت‌ها</label><div id="lrnLangs">…</div></div>
+        </div>
+        <div class="divider"></div>
+        <div class="field"><label>آخرین لغت‌های ذخیره‌شده</label><div id="lrnRecent">…</div></div>
+        </div></details>
       </div>
     </section>
+    <section class="dash-panel" data-panel="learning" id="learning">
+      <div class="panel-title"><h2>یادگیری</h2><p>مرور لغت‌های ذخیره‌شده و تنظیمات یادگیری. دکمهٔ «یادگیری» توی پاپ‌آپ افزونه مستقیم صفحهٔ مرور لغت‌ها رو باز می‌کنه.</p></div>
+      <div class="section" id="learn-tools">
+        <h2>یادگیری و ابزارها</h2>
+        <div class="card">
+          <p class="hint">این ابزارها را از همین‌جا باز کن.</p>
+          <p class="learn-tools-lang"><span>زبان یادگیری فعلی</span> <b id="toolsLangView">…</b></p>
+          <div class="quick-links">
+            <a href="learn.html" target="_blank" rel="noopener"><span>یادگیری و مرور لغت</span><small>لغت‌های ذخیره‌شده را با مرور هوشمند یاد بگیر و خروجی Anki بگیر.</small></a>
+            <a href="storyboard.html" target="_blank" rel="noopener"><span>Storyboard</span><small>صحنه‌های ترجمه‌شدهٔ ویدیو را کنار هم نگه دار.</small></a>
+            <a href="roleplay.html" target="_blank" rel="noopener"><span>نقش‌آفرینی</span><small>با یک نقش، گفت‌وگوی واقعی تمرین کن.</small></a>
+            <a href="writer.html" target="_blank" rel="noopener"><span>نوشتن از ویدیو</span><small>از روی ویدیو بنویس و نوشته‌ات را اصلاح بگیر.</small></a>
+            <a href="shadow.html" target="_blank" rel="noopener"><span>تمرین تلفظ</span><small>جمله را بشنو و همان‌طور تکرار کن.</small></a>
+            <a href="chat.html" target="_blank" rel="noopener"><span>گفت‌وگو با ویدیو</span><small>دربارهٔ ویدیو سؤال بپرس و جواب بگیر.</small></a>
+            <a href="summary.html" target="_blank" rel="noopener"><span>خلاصهٔ ویدیو</span><small>خلاصه و لغت‌های مهم ویدیو را بگیر.</small></a>
+          </div>
+        </div>
+      </div>
+      <div class="section"><div class="quick-links"><a href="learn.html" target="_blank" rel="noopener"><span>مرور لغت‌ها</span><small>صفحهٔ کامل لغت‌ها و مرور</small></a></div></div>
+
+      <div class="section" id="learning-settings"><h2>تنظیمات یادگیری</h2><div class="card">
+        <div class="notice">این تنظیمات روی زیرنویس سایت‌های پشتیبانی‌شده اعمال می‌شن. لغت‌های ذخیره‌شده طبق وضعیت مرورشان هایلایت می‌شن؛ «تازه» یعنی هنوز یک‌بار هم مرور نشده.</div>
+        <div class="field wide" style="margin-bottom:12px" id="presets"><span class="hint">پیش‌تنظیم‌ها: یک بار بزن و حالت یادگیری، سطح، حوزهٔ ویدیو و صدای اصلی دوبله با هم تنظیم می‌شن و همان لحظه ذخیره می‌شن.</span><div class="actions"><button type="button" data-preset="student">دانشجو</button><button type="button" data-preset="beginner">تازه‌کار</button><button type="button" data-preset="series">سریال و فیلم</button></div></div><div class="grid" style="margin-top:12px">
+          <div class="field"><label for="lrnSmart">حالت تماشا (Smart Watching)</label>
+            <select id="lrnSmart">
+              <option value="relaxed">آرام (تماشای عادی)</option>
+              <option value="learning">یادگیری (هایلایت + پخش دوباره)</option>
+              <option value="active">فعال، یادگیری + توقف بعد از هر جمله</option>
+              <option value="study">مطالعه، یادگیری + توقف روی جمله‌ای که لغت مرور دارد</option>
+            </select><div class="hint" id="lrnSmartNote">حالت فعال روی پخش زنده کار می‌کند. با مکث، زیرنویس‌ها متوقف می‌شوند و اگر ویدیو قابل مکث باشد، پخش هم مکث می‌شود.</div></div>
+          <div class="field"><label for="lrnHighlight">هایلایت لغت‌های ذخیره‌شده</label>
+            <select id="lrnHighlight">
+              <option value="off">بدون هایلایت</option>
+              <option value="saved">همهٔ لغت‌های ذخیره‌شده</option>
+              <option value="new">تازه‌ها (هنوز مرور نشده)</option>
+              <option value="learning">در حال یادگیری</option>
+              <option value="mastered">یادگرفته‌شده</option>
+              <option value="spotlight">نوبت مرور</option>
+            </select><div class="hint"><span class="kw">نوبت مرور</span>: لغت‌هایی که امروز وقت مرورشون رسیده.</div></div>
+          <div class="field"><label for="lrnSpeed">سرعت پخش دوبارهٔ جمله</label>
+            <select id="lrnSpeed"><option value="0.75">۰٫۷۵×</option><option value="0.85">۰٫۸۵×</option><option value="1">۱×</option></select></div>
+          <div class="field"><label class="check-row" for="lrnReplay"><input type="checkbox" id="lrnReplay"><span>دکمهٔ «پخش دوباره» کنار هر جمله</span></label></div>
+          <div class="field wide"><label class="check-row" for="lrnPause"><input type="checkbox" id="lrnPause"><span>فقط در حالت فعال: بعد از هر جمله متوقف شو</span></label></div>
+          <div class="field"><label for="lrnTarget">زبان ویدیو (زبانی که یاد می‌گیری)</label>
+            <select id="lrnTarget"><option value="">یکی را انتخاب کن</option><option value="fa">فارسی</option><option value="en">انگلیسی</option><option value="ar">عربی</option><option value="tr">ترکی</option><option value="es">اسپانیایی</option><option value="fr">فرانسوی</option><option value="de">آلمانی</option><option value="it">ایتالیایی</option><option value="pt">پرتغالی</option><option value="ru">روسی</option><option value="ja">ژاپنی</option><option value="ko">کره‌ای</option><option value="zh">چینی</option><option value="hi">هندی</option></select>
+            <div class="hint">هایلایت لغت‌ها و دکمهٔ گرامر فقط روی زیرنویس این زبان فعال می‌شن.</div></div>
+          <div class="field"><label for="lrnCefr">سطح CEFR</label>
+            <select id="lrnCefr"><option value="A1">A1</option><option value="A2">A2</option><option value="B1">B1</option><option value="B2">B2</option><option value="C1">C1</option><option value="C2">C2</option></select></div>
+          <div class="field"><label for="lrnExplain">زبان توضیح گرامر</label>
+            <select id="lrnExplain"><option value="fa">فارسی</option><option value="en">انگلیسی</option><option value="ar">عربی</option><option value="tr">ترکی</option><option value="es">اسپانیایی</option><option value="fr">فرانسوی</option><option value="de">آلمانی</option><option value="it">ایتالیایی</option><option value="pt">پرتغالی</option><option value="ru">روسی</option><option value="ja">ژاپنی</option><option value="ko">کره‌ای</option><option value="zh">چینی</option><option value="hi">هندی</option></select></div>
+        </div>
+        <div class="hint" id="lrnSaved" style="margin-top:8px"></div>
+      </div></div>
+    </section>
     <section class="dash-panel" data-panel="account" id="account">
-      <div class="panel-title"><h2>حساب و پشتیبانی</h2><p>ورود، تیکت پشتیبانی، حریم خصوصی، گزارش فنی و نسخهٔ افزونه.</p></div>
-      <div class="section">
+        <details class="card bento-card fold bento-wide" open><summary><h3 class="bento-title">حساب کاربری و کیف پول</h3><span class="fold-chev" aria-hidden="true"></span></summary><div class="fold-body">
+      <div class="card member-hero" id="memberHero">
+        <div class="mh-wallet">
+          <span class="mh-status" id="mhStatus">…</span>
+          <span class="mh-label">موجودی کیف پول</span>
+          <b class="mh-balance"><span id="mhBalance">…</span> <span class="mh-unit">تومان</span></b>
+          <small class="mh-state" id="mhBalanceState"></small>
+        </div>
+        <a class="mh-cta" id="mhTopup" href="https://my.sub-ify.site/?source=extension" target="_blank" rel="noopener">شارژ کیف پول</a>
+        <div class="mh-prices">
+          <div class="mh-prices-head"><span>مدل</span><span>هزینه هر دقیقه</span></div>
+          <div id="mhPriceRows"><small class="hint">در حال خواندن…</small></div>
+        </div>
+      </div>
         <div id="sfy-account-host"><div class="card"><span class="hint">در حال بررسی حساب…</span></div></div>
         <div class="card" style="margin-top:12px"><div id="sfy-ext-status" class="sfy-status-list"><span class="hint">در حال بررسی…</span></div></div>
-      </div>
+        </div></details>
+      <div class="panel-title"><h2>حساب و پشتیبانی</h2><p>ورود، تیکت پشتیبانی، حریم خصوصی، گزارش فنی و نسخهٔ افزونه.</p></div>
       <div class="section"><h2>این نسخه</h2><div class="card">
         <div class="notice">این نسخه برای Google Chrome است. دوبلهٔ صدای همان تب را هم در همین نسخه انجام می‌دهد.</div>
         <div class="kv-grid" style="margin-top:14px">
@@ -542,7 +578,7 @@ html:not([lang="fa"]):not([lang="ar"]) body,html:not([lang="fa"]):not([lang="ar"
         <a href="https://t.me/subifysupp" target="_blank" rel="noopener noreferrer"><span>پشتیبانی تلگرام</span><small>t.me/subifysupp</small></a>
         <a href="#account"><span>ثبت تیکت</span><small>از داخل حساب من</small></a>
         <a href="https://sub-ify.site/docs/" target="_blank" rel="noopener noreferrer"><span>مستندات</span><small>راهنمای گام‌به‌گام</small></a>
-        <a href="https://sub-ify.site/privacy/" target="_blank" rel="noopener noreferrer"><span>حریم خصوصی</span><small>داده‌ها و مجوزها</small></a>
+        <a href="https://sub-ify.site/privacy" target="_blank" rel="noopener noreferrer"><span>Privacy Policy / حریم خصوصی</span><small>داده‌ها و مجوزها</small></a>
         <a href="https://sub-ify.site/" target="_blank" rel="noopener noreferrer"><span>سایت Subify</span><small>sub-ify.site</small></a>
       </div></div>
       <div class="section"><div class="card mobin-card">
@@ -595,7 +631,7 @@ html:not([lang="fa"]):not([lang="ar"]) body,html:not([lang="fa"]):not([lang="ar"
         <p style="margin:0 0 12px;line-height:2.05;max-width:64ch">این تازه شروع راهه</p>
         <p style="margin:6px 0 0;line-height:2.05;font-weight:700;max-width:64ch">Subify؛ محتوای بیشتر، موانع زبانی کمتر</p>
         <div class="quick-links" style="grid-template-columns:1fr;margin-top:16px">
-          <a href="https://app.sub-ify.site" target="_blank" rel="noopener noreferrer"><span>ورود به وب‌اپلیکیشن Subify</span><small>app.sub-ify.site</small></a>
+          <a href="https://my.sub-ify.site/?source=extension" target="_blank" rel="noopener noreferrer"><span>ورود به پنل کاربری Subify</span><small>my.sub-ify.site</small></a>
           <a href="https://github.com/mobinbiback/Subify" target="_blank" rel="noopener noreferrer"><span>مشاهده پروژه در GitHub</span><small>github.com/mobinbiback/Subify</small></a>
           <a href="https://linkedin.com/in/mobinbibak" target="_blank" rel="noopener noreferrer"><span>ارتباط با من در LinkedIn</span><small>linkedin.com/in/mobinbibak</small></a>
         </div>
@@ -622,6 +658,7 @@ html:not([lang="fa"]):not([lang="ar"]) body,html:not([lang="fa"]):not([lang="ar"
   </div>
 </main>
 
-<script src="ui-language.js"></script><script src="select-menu.js"></script><script src="account-gate.js"></script><script src="learning-core.js"></script><script src="options.js"></script>
+<script src="ui-language.js"></script><script src="ui-i18n-extra.js"></script><script src="options-i18n.js"></script><script src="select-menu.js"></script><script src="account-gate.js"></script><script src="learning-core.js"></script><script src="options.js"></script>
+<script src="sfy-consent.js"></script>
 </body>
 </html>

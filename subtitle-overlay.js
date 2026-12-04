@@ -62,6 +62,8 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
     translationQueueRunning: false,
     translationChain: Promise.resolve(),
     translationEpoch: 0,
+    cueMisses: new Map(),
+    translationFailed: new Set(),
     settings: { ...DEFAULTS },
     session: 0,
     trackKey: "",
@@ -392,8 +394,20 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
         }
       }
       state.player = player;
+      observePlayerAds(player);
     }
     return video;
+  }
+
+  // v2.12.2: the instant the player gains or loses ad-showing / ad-interrupting, scan() runs (it used to wait for its next 450-1200 ms tick).
+  function observePlayerAds(player) {
+    if (state.adObserved === player || typeof MutationObserver !== "function") return;
+    try { state.adObserver?.disconnect(); } catch (_) {}
+    state.adObserved = player;
+    state.adObserver = new MutationObserver(() => {
+      if (state.wasAdShowing !== null && state.wasAdShowing !== isAdPlaying()) scheduleScan(0);
+    });
+    state.adObserver.observe(player, { attributes: true, attributeFilter: ["class"] });
   }
 
   function bindVideoEvents(video) {
@@ -413,6 +427,7 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
     const onSeek = () => {
       state.lastShownId = "";
       state.karaokeIndex = -1;
+      if (state.cues.length && state.settings?.subtitleEnabled !== false) void translateViewport(state.session, Number(video.currentTime || 0));
       renderAtCurrentTime();
     };
     const onPlay = () => {
@@ -447,11 +462,18 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
     }, Math.max(0, delay));
   }
 
+  // True while YouTube plays an ad: the player class, or the ad badge in the page (the player element can be replaced).
+  function isAdPlaying() {
+    return !!(state.player?.classList?.contains("ad-showing") || state.player?.classList?.contains("ad-interrupting") || document.querySelector(".html5-video-player.ad-showing, .html5-video-player.ad-interrupting"));
+  }
+
   function resetTrack() {
     state.cues = [];
     state.generatedCues = [];
     state.translations.clear();
     state.translating.clear();
+    state.cueMisses.clear();
+    state.translationFailed.clear();
     state.translationQueueRunning = false;
     state.trackKey = "";
     state.trackUrl = "";
@@ -564,7 +586,7 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
           // Captions-only: generate translated captions from audio without
           // replacing the video's own sound with a TTS dub.
           await browser.storage.local.set({ pd_settings: { ...pd_settings, dubbingAudioEnabled: false } });
-          const r = await browser.runtime.sendMessage({ type: "subify-set-dubbing", enabled: true });
+          const r = await browser.runtime.sendMessage({ type: "subify-set-dubbing", enabled: true, fromAudio: true });
           if (r?.authRequired) subifyAuthBlockNow();
           if (!r?.ok) throw new Error(r?.error || "failed");
           await browser.storage.local.set({ subify_dubbing_enabled: true });
@@ -742,7 +764,7 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
     if (!detail || state.settings.subtitleEnabled === false) return;
     // Ignore ad timedtext requests entirely. Keep the already-discovered main-video
     // track alive so skipping the ad cannot erase the real transcript.
-    if (state.player?.classList?.contains("ad-showing")) return;
+    if (isAdPlaying()) return;
     try {
       const data = typeof detail === 'string' ? JSON.parse(detail) : detail;
       const url = String(data?.url || '');
@@ -780,19 +802,13 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
         headers: { Accept: 'application/json, text/xml, text/vtt, */*' }
       });
       const body = await res.text();
-      if (!res.ok || !body.trim()) throw new Error(`timedtext HTTP ${res.status}`);
       let cues = [];
-      const trimmed = body.trim();
-      if (trimmed.startsWith('{')) {
-        try { cues = parseJson3(trimmed); } catch (_) {}
+      if (res.ok && body.trim()) {
+        try { cues = parseCaptionBody(body); } catch (_) {}
       }
-      if (!cues.length && trimmed.startsWith('<')) {
-        try { cues = parseXml(trimmed); } catch (_) {}
-      }
-      if (!cues.length && /^WEBVTT/i.test(trimmed)) {
-        try { cues = parseVtt(trimmed); } catch (_) {}
-      }
-      if (!cues.length) throw new Error('timedtext returned no cues');
+      // Empty or unreadable (no web PO token): the ANDROID client's track for the same language and kind.
+      if (!cues.length) cues = await androidFallbackCues(state.videoId || getVideoIdFromUrl(), state.capturedCaptionLang, new URL(url).searchParams.get('kind') || '');
+      if (!cues.length) throw new Error(`timedtext HTTP ${res.status}`);
       if (session !== state.session) return;
       const key = withTargetLang(`${state.videoId}|captured|${url}`);
       const old = new Map(state.translations);
@@ -2442,9 +2458,73 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
   }
   let watchTracksCache = null; // { videoId, tracks, at } from the last successful watch-page lookup
 
+  // Asks the MAIN-world page-hook for the player's own caption tracks. The hook answers inside
+  // dispatchEvent, so the reply is read synchronously. Empty while an ad plays or when the hook is absent.
+  function readPlayerCaptionTracks(videoId) {
+    let reply = null;
+    const onReply = (e) => { try { reply = JSON.parse(String(e.detail || "")); } catch (_) {} };
+    window.addEventListener("subify-youtube-player-response", onReply);
+    try { window.dispatchEvent(new CustomEvent("subify-youtube-get-player-response")); }
+    finally { window.removeEventListener("subify-youtube-player-response", onReply); }
+    if (!reply) { ensurePageHook(); return []; }
+    if (videoId && reply.videoId && reply.videoId !== videoId) return [];
+    return captionTracksFromResponse({ captions: { playerCaptionsTracklistRenderer: { captionTracks: reply.tracks || [] } } });
+  }
+
+  // Chrome fallback: when the static MAIN-world entry did not run, the background injects page-hook.js
+  // into the MAIN world with chrome.scripting. Throttled; a no-op once the marker is present.
+  function ensurePageHook() {
+    if (document.documentElement?.hasAttribute("data-subify-hook")) return;
+    const now = Date.now();
+    if (now - (state.pageHookAskedAt || 0) < 3000) return;
+    state.pageHookAskedAt = now;
+    try { browser.runtime.sendMessage({ type: "subify-inject-page-hook" }).catch(() => {}); } catch (_) {}
+  }
+
+  // After an ad ends, the main video's tracks can reach the player response a moment later.
+  // Poll every 400 ms for up to 5 s, never while an ad plays, and stop once a track is set.
+  function scheduleTrackRetry() {
+    clearInterval(state.trackRetryTimer);
+    const started = Date.now();
+    state.trackRetryTimer = setInterval(() => {
+      if (Date.now() - started > 5000 || state.trackKey) {
+        clearInterval(state.trackRetryTimer);
+        if (!state.trackKey && !isAdPlaying()) forceCaptionCaptureViaCc();
+        return;
+      }
+      if (isAdPlaying()) return;
+      if (readPlayerCaptionTracks(state.videoId || getVideoIdFromUrl()).length) {
+        clearInterval(state.trackRetryTimer);
+        void refreshTrack();
+      }
+    }, 400);
+  }
+
+  // v2.12.2: last resort when no track was found after an ad or a refresh. Turn YouTube's CC on, so the player itself asks for timedtext
+  // (the capture path takes its URL), then put the button back as it was. A viewer who touches CC in the meantime keeps their choice.
+  function forceCaptionCaptureViaCc() {
+    if (state.ccCaptureWatch || state.cues.length || state.capturedCaptionUrl) return;
+    const wasOn = nativeSubtitlesOn();
+    if (!wasOn) ensureNativeCaptionsOn(); // sets autoEnabledNativeCC, so revertAutoEnabledNativeCC() puts it back
+    requestNativeCaptionReload(true);
+    log("no caption track after the ad or refresh: asked YouTube for timedtext through the CC button");
+    const started = Date.now();
+    state.ccCaptureWatch = setInterval(() => {
+      const done = state.cues.length > 0;
+      if (done || Date.now() - started > 9000) {
+        clearInterval(state.ccCaptureWatch);
+        state.ccCaptureWatch = null;
+        if (!wasOn) setTimeout(revertAutoEnabledNativeCC, done ? 600 : 0);
+      }
+    }, 400);
+  }
+
   async function getCaptionTracks() {
+    // The ad owns the player until it ends: never read or translate its captions.
+    if (isAdPlaying()) return [];
     const videoId = state.videoId || getVideoIdFromUrl();
-    const direct = captionTracksFromResponse(extractPlayerResponseForVideo(videoId));
+    let direct = readPlayerCaptionTracks(videoId);
+    if (!direct.length) direct = captionTracksFromResponse(extractPlayerResponseForVideo(videoId));
     if (direct.length) return direct;
 
     const native = getNativeTextTrackCues();
@@ -2603,11 +2683,13 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
   function parseXml(text) {
     const doc = new DOMParser().parseFromString(text, "text/xml");
     if (doc.querySelector("parsererror")) throw new Error("invalid XML caption response");
-    const nodes = [...doc.querySelectorAll("text")];
+    // <transcript><text start dur> (seconds), or srv3 <timedtext><body><p t d> (milliseconds; words in <s t>).
+    const srv3 = !doc.querySelector("text");
+    const nodes = [...doc.querySelectorAll(srv3 ? "p" : "text")];
     if (!nodes.length) return [];
     return normalizeCues(nodes.map(n => {
-      const start = Number(n.getAttribute("start") || 0);
-      const dur = Number(n.getAttribute("dur") || 0);
+      const start = srv3 ? Number(n.getAttribute("t") || 0) / 1000 : Number(n.getAttribute("start") || 0);
+      const dur = srv3 ? Number(n.getAttribute("d") || 0) / 1000 : Number(n.getAttribute("dur") || 0);
       const words=[];const segs=[...n.querySelectorAll(":scope > s")];if(segs.length){for(let i=0;i<segs.length;i++){const raw=clean(segs[i].textContent||"");if(!raw)continue;const rel=Number(segs[i].getAttribute("t")),a=Number.isFinite(rel)?start+rel/1000:start,next=i+1<segs.length?Number(segs[i+1].getAttribute("t")):NaN,b=Number.isFinite(next)?start+next/1000:start+Math.max(.15,dur||2.5),toks=raw.match(/\S+\s*/g)||[raw];toks.forEach((tok,ti)=>words.push({text:tok,start:a+(b-a)*ti/toks.length,end:a+(b-a)*(ti+1)/toks.length}));}}return { start, end: start + Math.max(0.15, dur || 2.5), text: n.textContent || "", words };
     }));
   }
@@ -2632,6 +2714,51 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
       cues.push({ start, end, text: textLines.join(" ") });
     }
     return normalizeCues(cues);
+  }
+
+  // One caption answer in any of its forms: JSON3, XML (legacy <text> or srv3 <p>) or WebVTT. Throws on broken JSON or XML.
+  function parseCaptionBody(body) {
+    const t = String(body || "").trim();
+    if (t.startsWith("{")) return parseJson3(t);
+    if (t.startsWith("<")) return parseXml(t);
+    if (/^WEBVTT/i.test(t)) return parseVtt(t);
+    return [];
+  }
+
+  // Asks page-hook.js (MAIN world, where INNERTUBE_API_KEY lives) for this video's caption tracks as the ANDROID client.
+  // Empty after 8 seconds or when the hook is absent.
+  function androidCaptionTracks(videoId) {
+    return new Promise((resolve) => {
+      const finish = (tracks) => {
+        clearTimeout(timer);
+        window.removeEventListener("subify-youtube-android-tracks", onReply);
+        resolve(Array.isArray(tracks) ? tracks : []);
+      };
+      const onReply = (e) => {
+        let tracks = [];
+        try { tracks = JSON.parse(String(e.detail || "")).tracks || []; } catch (_) {}
+        finish(tracks);
+      };
+      const timer = setTimeout(() => finish([]), 8000);
+      window.addEventListener("subify-youtube-android-tracks", onReply);
+      window.dispatchEvent(new CustomEvent("subify-youtube-get-android-tracks", { detail: videoId }));
+    });
+  }
+
+  // Cues from the ANDROID client's track in the same language and kind. YouTube answers the web client with an empty 200
+  // when the request has no web PO token; the ANDROID client's signed URL needs none. Empty when there is no such track.
+  async function androidFallbackCues(videoId, languageCode, kind) {
+    if (!videoId) return [];
+    try {
+      const tracks = await androidCaptionTracks(videoId);
+      const pick = tracks.find(t => t.languageCode === languageCode && (t.kind || "") === (kind || "")) || tracks.find(t => t.languageCode === languageCode);
+      if (!pick?.baseUrl) return [];
+      const res = await fetch(buildTrackUrl(pick, "json3"), { credentials: "include", cache: "no-store" });
+      return parseCaptionBody(await res.text());
+    } catch (e) {
+      log("ANDROID caption fallback failed", e);
+      return [];
+    }
   }
 
   async function fetchTrack(track) {
@@ -2693,6 +2820,7 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
             lastError = e;
           }
         }
+        if (!cues?.length) cues = await androidFallbackCues(state.videoId || getVideoIdFromUrl(), track.languageCode || "", String(track.kind || (track.isAutoGenerated ? "asr" : "")));
         if (!cues?.length) throw lastError || new Error("YouTube caption track contains no cues");
         state.trackCache.set(cacheKey, cues);
       }
@@ -2735,6 +2863,16 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
     }
   }
 
+  // A cue still untranslated after three passes is shown as failed, not as loading forever.
+  function noteCueMisses(list) {
+    for (const c of list) {
+      const id = String(c.id);
+      const n = (state.cueMisses.get(id) || 0) + 1;
+      state.cueMisses.set(id, n);
+      if (n >= 3) state.translationFailed.add(id);
+    }
+  }
+
   async function _translateBatchNow(cues, session, epoch = state.translationEpoch) {
     const fresh = cues
       .filter(c => c?.text && !state.translations.has(c.id) && !state.translating.has(c.id))
@@ -2758,6 +2896,7 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
       // The Subify balance ran out: the cues translated so far stay, and no more batches are sent on this page.
       // shortcut: the halt lasts until the page reloads; upgrade: clear it when the balance changes.
       if (response?.code === "balance_empty") subifyBalanceHalt = true;
+      if (session === state.session && epoch === state.translationEpoch && !response?.ok && response?.code !== "balance_empty") noteCueMisses(fresh);
       if (session !== state.session || epoch !== state.translationEpoch || !response?.ok) {
         log("subtitle translation batch failed: " + (response?.code || "no-answer") + (response?.error ? " - " + response.error : ""));
         return false;
@@ -2769,6 +2908,7 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
         if (result?.id && fa) {
           const id = String(result.id);
           state.translations.set(id, fa);
+          state.translationFailed.delete(id);
           returned.add(id);
           added++;
         }
@@ -2779,6 +2919,7 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
       // Do not fire extra one-cue requests when a provider omits an item.
       // The missing cues remain eligible for the next queued window pass.
       const missing = fresh.filter(c => !returned.has(String(c.id)));
+      noteCueMisses(missing);
       if (missing.length) log(`translation batch returned ${returned.size}/${fresh.length}; ${missing.length} cue(s) will be retried on the next queue pass`, "warn");
       // Every cue of this video is translated: the background reports the video as finished. It sends action=done once per
       // video, and only when the owner's key translated part of it. A partial run never reaches this check.
@@ -2816,12 +2957,12 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
   // ready before the playhead reaches it.
   async function translateWindow(cues, session, now = 0, aheadSeconds = 60, maxCues = 40) {
     // Subtitle translation follows the subtitles switch (extraction does not translate on its own).
-    if (!Array.isArray(cues) || !cues.length || session !== state.session || state.aheadBusy || state.settings.subtitleEnabled === false) return;
+    if (!Array.isArray(cues) || !cues.length || session !== state.session || state.aheadBusy || state.settings.subtitleEnabled === false || isAdPlaying()) return;
     const end = now + aheadSeconds;
     const pending = (c) => c?.text && !state.translations.has(c.id) && !state.translating.has(c.id);
     // Nearest the playhead first. When that stretch is done (or the video resumed far in), the earliest untranslated
     // lines are translated, so the start of the video is never left untranslated.
-    let targets = cues.filter(c => pending(c) && c.end >= now - 1000 && c.start <= end).slice(0, maxCues);
+    let targets = cues.filter(c => pending(c) && c.end >= now - 5 && c.start <= end).slice(0, maxCues);
     if (!targets.length) targets = cues.filter(pending).slice(0, maxCues);
     if (!targets.length) return;
     state.aheadBusy = true;
@@ -2831,19 +2972,28 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
       // Small batches, three at a time, nearest cues first. A short request comes back in seconds, so the
       // runway fills before the playhead reaches it, and one slow reply does not hold up the whole window.
       // The first batch is small (4 lines) so the first subtitles appear at once.
-      const PARALLEL = 3;
+      // v2.12.2: six requests at once (the Subify Server pool is six lanes), 18 lines each; the lines around the playhead already went out
+      // on their own request (translateViewport), so this wave only fills the runway behind them. No pause between waves.
+      const PARALLEL = 6;
       const batches = [];
-      for (let at = 0, size = 4; at < targets.length; at += size, size = 8) batches.push(targets.slice(at, at + size));
+      for (let at = 0; at < targets.length; at += 18) batches.push(targets.slice(at, at + 18));
       for (let g = 0; g < batches.length && session === state.session; g += PARALLEL) {
         const epoch = state.translationEpoch;
-        const results = await Promise.all(batches.slice(g, g + PARALLEL).map(b => _translateBatchNow(b, session, epoch)));
-        if (results.some(ok => !ok) && session === state.session) {
-          await new Promise(r => setTimeout(r, 450));
-        }
+        await Promise.all(batches.slice(g, g + PARALLEL).map(b => _translateBatchNow(b, session, epoch)));
       }
     } finally {
       state.aheadBusy = false;
     }
+  }
+
+  // v2.12.2: viewport first. The lines from 5 s before to 45 s after the playhead (at most 10) are sent at once on their own request,
+  // whatever the window run is doing, so the subtitles on screen do not wait for the rest of the runway.
+  async function translateViewport(session, now) {
+    if (state.vpBusy || session !== state.session || state.settings.subtitleEnabled === false || isAdPlaying() || !state.cues.length) return;
+    const vp = state.cues.filter(c => c?.text && !state.translations.has(c.id) && !state.translating.has(c.id) && c.end >= now - 5 && c.start <= now + 45).slice(0, 10);
+    if (!vp.length) return;
+    state.vpBusy = true;
+    try { await _translateBatchNow(vp, session, state.translationEpoch); } finally { state.vpBusy = false; }
   }
 
   function startAheadPump(session) {
@@ -2855,6 +3005,7 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
       // Once the user has engaged the video, pre-translate while playing or paused.
       // This is especially useful when the user pauses to read.
       if (video.paused && Number(video.currentTime || 0) <= 0.25) return;
+      void translateViewport(session, Number(video.currentTime || 0));
       void translateWindow(state.cues, session, Number(video.currentTime || 0), 180, 80);
     }, 1000);
   }
@@ -2863,6 +3014,7 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
     if (!Array.isArray(cues) || !cues.length || session !== state.session) return;
     await loadPersistentTranslations();
     startAheadPump(session);
+    void translateViewport(session, now);
     await translateWindow(cues, session, now, 180, 80);
   }
 
@@ -3422,7 +3574,7 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
     // The ad and the main video may therefore share the same videoId. Reset the
     // subtitle track when the player enters/leaves an ad so ad cues/translations
     // can never leak into the main video.
-    const adShowing = !!state.player?.classList?.contains("ad-showing");
+    const adShowing = isAdPlaying();
     if (state.wasAdShowing !== null && state.wasAdShowing !== adShowing) {
       // Invalidate any translation request that belonged to the ad phase.
       // YouTube can reuse the same video id for the ad and the main video, so
@@ -3443,17 +3595,17 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
       if (!adShowing) {
         // If the main track was not discovered before the ad, rebuild it now.
         // If it already exists, leave it intact and only re-check native CC.
-        setTimeout(() => {
-          if (!state.wasAdShowing && state.settings.subtitleEnabled) {
-            if (!state.cues.length) {
-              requestNativeCaptionReload(true);
-              void refreshTrack();
-            } else {
-              renderAtCurrentTime();
-              void translateWindow(state.cues, state.session, Number(state.video?.currentTime || 0), 180, 80);
-            }
-          }
-        }, 350);
+        // The main video started after an ad: clear the track (cues, translations, the queue lock) and fetch its captions now.
+        resetTrack();
+        state.videoSettingsLoaded = false;
+        // v2.12.2: whatever was found (or not found) while the ad played says nothing about the main video.
+        domPlayerCache = { videoId: "", response: null, at: 0 };
+        state.trackDiscoveryFailedAt = 0;
+        state.lastTrackDiscoveryAttempt = 0;
+        if (watchTracksCache && !watchTracksCache.tracks?.length) watchTracksCache = null;
+        requestNativeCaptionReload(true);
+        void refreshTrack();
+        scheduleTrackRetry();
       }
     }
     state.wasAdShowing = adShowing;
@@ -3469,6 +3621,8 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
       state.shortVideoSkipped = false;
       state.ignoreCapturedUntil = 0;
       resetTrack();
+      flushPendingBatches();
+      scheduleTrackRetry();
     }
 
     if (location.href !== state.lastUrl) {
@@ -3480,6 +3634,7 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
         state.shortVideoSkipped = false;
         state.ignoreCapturedUntil = 0;
         resetTrack();
+        flushPendingBatches();
       }
     }
 
@@ -3551,6 +3706,182 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
     if (!state.aheadBusy && state.cues.length) void translateWindow(state.cues, state.session, now, 60, 40);
   }
 
+  // ---- Wallet dubbing: the page speaks each translated line with Subify Server's voice (background "subify-dub-speech").
+  // Turned on by background.js (subify-wallet-dub-toggle) when pd_settings.dubWallet is set. Same rules as the Firefox path:
+  // the next 4 lines only, 3 requests at a time, one speed per line from its length, the video kept low under the voice.
+  const walletDub = { on: false, ctx: null, gain: null, sources: new Set(), requested: new Set(), scheduled: new Set(), cache: new Map(), busy: 0, timer: null, origMuted: null, origVolume: null, lastOrig: null, next: 0, duck: 0.18, vid: null, lastNow: null };
+  function walletDubStop() {
+    walletDub.next = 0;
+    for (const source of walletDub.sources) { try { source.stop(0); } catch (_) {} }
+    walletDub.sources.clear();
+    walletDubApplyDucking(false);
+  }
+  function walletDubReset() {
+    walletDubStop();
+    walletDub.scheduled.clear();
+    walletDub.requested.clear();
+    walletDub.cache.clear();
+  }
+  async function walletDubEnsureAudio() {
+    if (!walletDub.ctx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      walletDub.ctx = new Ctx();
+      walletDub.gain = walletDub.ctx.createGain();
+      walletDub.gain.gain.value = Number(state.settings?.dubGain ?? 1.6);
+      walletDub.gain.connect(walletDub.ctx.destination);
+    }
+    if (walletDub.ctx.state === "suspended") { try { await walletDub.ctx.resume(); } catch (_) {} }
+    return walletDub.ctx;
+  }
+  function walletDubB64ToArrayBuffer(b64) {
+    const bin = atob(String(b64 || ""));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes.buffer;
+  }
+  // Persian speech runs about 14 letters a second at normal speed; the speed asked for is that length over the cue's length, 1.0 to 1.45.
+  function walletDubSpeedFor(text, seconds) {
+    const letters = String(text || "").replace(/\s+/g, "").length;
+    const ratio = (letters / 14) / Math.max(0.6, Number(seconds) || 0.6);
+    return Math.round(Math.min(1.45, Math.max(1, ratio)) * 100) / 100;
+  }
+  function walletDubPlay(cue, buffer, session) {
+    if (!walletDub.on || session !== state.session || !state.video || !walletDub.ctx) return;
+    const id = String(cue.id);
+    if (walletDub.scheduled.has(id)) return;
+    const ctx = walletDub.ctx;
+    const now = Number(state.video.currentTime || 0);
+    const late = Math.max(0, now - Number(cue.start));
+    if (late >= buffer.duration) return;
+    const wait = Math.max(0, Number(cue.start) - now);
+    const want = ctx.currentTime + wait;
+    const startAt = Math.max(want, walletDub.next || 0); // 120 ms guard after the previous line
+    if (startAt - want > 1.5) return;
+    walletDub.scheduled.add(id);
+    const offset = wait > 0 ? 0 : Math.min(late, buffer.duration - 0.05);
+    // r27: a line that overruns its cue window speeds up (1.0x to 1.32x, never below the user's speed) and fades in and out.
+    const rate = SfyDubSync.rate(buffer.duration - offset, (Number(cue.end) - now) - (startAt - ctx.currentTime), state.settings?.playbackRate);
+    const seconds = (buffer.duration - offset) / rate;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = rate;
+    SfyDubSync.wire(ctx, source, walletDub.gain, startAt, seconds);
+    // The video is ducked only while this line is audible: from its start to its end (walletDubApplyDucking).
+    source.onended = () => { walletDub.sources.delete(source); if (!walletDub.sources.size) walletDubApplyDucking(false); };
+    try { source.start(startAt, offset); } catch (_) { return; }
+    walletDub.next = startAt + seconds + SfyDubSync.GUARD;
+    walletDub.sources.add(source);
+    setTimeout(() => { if (walletDub.sources.has(source)) walletDubApplyDucking(true); }, Math.max(0, startAt - ctx.currentTime) * 1000);
+  }
+  async function walletDubCue(cue, fa, session, key) {
+    while (walletDub.busy >= 3) {
+      await new Promise((r) => setTimeout(r, 150));
+      if (session !== state.session || !walletDub.on) { walletDub.requested.delete(key); return; }
+    }
+    walletDub.busy += 1;
+    try {
+      const dur = Math.max(0.6, Number(cue.end) - Number(cue.start));
+      const response = await browser.runtime.sendMessage({
+        type: "subify-dub-speech", text: String(fa), speed: walletDubSpeedFor(fa, dur), gender: "", title: String(state.videoId || ""),
+        // One line is charged once: the same video and start time is the same source.
+        source: Math.round(Number(cue.start) * 1000) + ":" + String(state.videoId || location.href.split("&")[0])
+      });
+      if (!response?.ok) throw new Error(response?.error || "speech failed");
+      if (session !== state.session || !walletDub.on) return;
+      const ctx = await walletDubEnsureAudio();
+      if (!ctx) return;
+      const buffer = await ctx.decodeAudioData(walletDubB64ToArrayBuffer(response.mp3B64));
+      walletDub.cache.set(key, buffer);
+      walletDubPlay(cue, buffer, session);
+    } catch (e) {
+      // A failed line stays silent; its key stays in requested, so it is not asked again.
+      console.debug("Subify wallet dubbing cue failed", e);
+      if (!walletDub.sources.size) walletDubApplyDucking(false);
+    } finally {
+      walletDub.busy = Math.max(0, walletDub.busy - 1);
+    }
+  }
+  function walletDubPump(now) {
+    if (!walletDub.on) return;
+    if (walletDub.vid !== state.videoId) { walletDubReset(); walletDub.vid = state.videoId; }
+    // A jump in the playhead (a seek) restarts the lines it passed.
+    if (walletDub.lastNow !== null && Math.abs(now - walletDub.lastNow) > 2) { walletDubStop(); walletDub.scheduled.clear(); }
+    walletDub.lastNow = now;
+    const source = state.cues.length ? state.cues : state.generatedCues;
+    if (!source.length) return;
+    const session = state.session;
+    const end = now + 20;
+    const upcoming = new Set(source.filter((c) => c?.text && c.end >= now - 0.25).sort((a, b) => a.start - b.start).slice(0, 4).map((c) => String(c.id)));
+    for (const cue of source) {
+      if (!cue?.text || cue.start > end || cue.end < now - 0.25) continue;
+      const fa = state.translations.get(cue.id);
+      if (!fa) {
+        if (!state.translating.has(cue.id)) void translateBatch([cue], session);
+        continue;
+      }
+      const key = String(cue.id);
+      const cached = walletDub.cache.get(key);
+      if (cached) {
+        if (now <= cue.end + 0.35 && now >= cue.start - 0.15) walletDubPlay(cue, cached, session);
+        continue;
+      }
+      if (!upcoming.has(key) || walletDub.requested.has(key)) continue;
+      walletDub.requested.add(key);
+      void walletDubCue(cue, fa, session, key);
+    }
+  }
+  // Ducks the video while a dub line plays, and restores its own volume and mute between lines, on stop and on error.
+  function walletDubApplyDucking(on = true) {
+    if (!on) {
+      const v = walletDub.duckVideo || state.video;
+      walletDub.duckVideo = null;
+      if (v && walletDub.origMuted !== null) v.muted = walletDub.origMuted;
+      if (v && walletDub.origVolume !== null) { SfyDubSync.ramp(v, walletDub.origVolume, 160); walletDub.lastOrig = walletDub.origVolume; }
+      walletDub.origMuted = null;
+      walletDub.origVolume = null;
+      return;
+    }
+    const v = state.video || getVideo();
+    if (!v) return;
+    walletDub.duckVideo = v;
+    if (walletDub.origMuted === null) walletDub.origMuted = !!v.muted;
+    if (walletDub.origVolume === null) walletDub.origVolume = (v.__sfyRampBusy && Number.isFinite(walletDub.lastOrig)) ? walletDub.lastOrig : (Number.isFinite(v.volume) ? v.volume : 1);
+    v.muted = false;
+    SfyDubSync.ramp(v, Math.min(walletDub.origVolume, Math.min(1, Math.max(0, Number(walletDub.duck) || 0))), 80);
+  }
+  // Browsers keep page audio suspended until the viewer touches the page: the first click or key press resumes it.
+  function walletDubUnlockOnGesture() {
+    const unlock = () => { void walletDubEnsureAudio(); };
+    document.addEventListener("pointerdown", unlock, { once: true, capture: true });
+    document.addEventListener("keydown", unlock, { once: true, capture: true });
+  }
+  async function walletDubEnable() {
+    if (walletDub.on) return;
+    const { pd_settings = {} } = await browser.storage.local.get("pd_settings").catch(() => ({}));
+    walletDub.duck = Number.isFinite(Number(pd_settings.duckLevel)) ? Number(pd_settings.duckLevel) : 0.18;
+    walletDub.on = true;
+    walletDub.vid = null;
+    walletDub.lastNow = null;
+    void walletDubEnsureAudio();
+    walletDubUnlockOnGesture();
+    walletDub.timer = setInterval(() => {
+      const v = state.video || getVideo();
+      if (v) walletDubPump(Number(v.currentTime || 0));
+    }, 250);
+  }
+  function walletDubDisable() {
+    walletDub.on = false;
+    clearInterval(walletDub.timer);
+    walletDub.timer = null;
+    walletDubReset();
+  }
+  browser.runtime.onMessage.addListener((msg) => {
+    if (msg?.type !== "subify-wallet-dub-toggle") return false;
+    if (msg.enabled) void walletDubEnable(); else walletDubDisable();
+    return false;
+  });
+
   async function loadSettings(){
     const [{subify_settings},{subify_subtitle_enabled}]=await Promise.all([browser.storage.local.get("subify_settings"),browser.storage.local.get("subify_subtitle_enabled")]);
     const base={...DEFAULTS,...(subify_settings||{})};let per={};const id=state.videoId||getVideoIdFromUrl();if(id){try{const r=await browser.storage.local.get(`subify_video_${id}`);per=r[`subify_video_${id}`]||{};}catch(_){}}
@@ -3566,6 +3897,7 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
   // essential after refresh: captions may arrive before settings, while the
   // translation provider/key lives in those settings.
   state.videoId = getVideoIdFromUrl();
+  flushPendingBatches();
   getVideo();
   void (async () => {
     await ensureSettingsLoaded();
@@ -3891,7 +4223,7 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
       } else {
         const faLine = document.createElement("div");
         faLine.className = "subify-transcript-fa";
-        faLine.textContent = fa || "در حال ترجمه…";
+        faLine.textContent = fa || (state.translationFailed.has(String(cue.id)) ? "ترجمه نشد" : "در حال ترجمه…");
         textWrap.appendChild(faLine);
         if (fa) {
           const editBtn = document.createElement("button");
@@ -4136,11 +4468,95 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
     sendResponse({ total: cues.length, done });
   });
   // r14-fix3: finished Subify Server batches arrive while the request is still running; they are shown at once.
-browser.runtime.onMessage.addListener((msg)=>{if(msg?.type!=="subify-batch-result")return false;if(msg.videoId && String(msg.videoId)!==String(state.videoId||""))return false;let added=0;for(const r of Array.isArray(msg.results)?msg.results:[]){const fa=clean(r?.fa||r?.translation||r?.text||"");if(r?.id&&fa){state.translations.set(String(r.id),fa);added++;}}if(added){schedulePersistentCacheWrite();void publishSubtitleCues();}return false;});
+// r14-fix3 / v2.12.0: finished Subify Server batches. A batch for a video the overlay has not switched to yet (YouTube SPA
+// navigation) waits in state.pendingBatches and is applied when that video becomes current; it is not dropped.
+function subifyOverlayTrace(stage, data) {
+  try { browser.runtime.sendMessage({ type: "subify-trace", stage, data: data || {} }).catch(() => {}); } catch (_) {}
+}
+function pendingBatchFor(vid) {
+  if (!state.pendingBatches) state.pendingBatches = new Map();
+  if (!state.pendingBatches.has(vid)) state.pendingBatches.set(vid, []);
+  return state.pendingBatches.get(vid);
+}
+function applySubtitleBatch(results) {
+  let added = 0;
+  for (const r of Array.isArray(results) ? results : []) {
+    const fa = clean(r?.fa || r?.translation || r?.text || "");
+    if (r?.id && fa) { state.translations.set(String(r.id), fa); added++; }
+  }
+  if (added) { schedulePersistentCacheWrite(); void publishSubtitleCues(); }
+  subifyOverlayTrace("overlay_rendered", { applied: added, videoId: String(state.videoId || ""), total: state.translations.size });
+}
+function flushPendingBatches() {
+  const map = state.pendingBatches;
+  if (!map || !state.videoId) return;
+  const list = map.get(String(state.videoId));
+  map.clear();
+  if (list && list.length) applySubtitleBatch(list);
+}
+browser.runtime.onMessage.addListener((msg)=>{
+  if (msg?.type !== "subify-batch-result") return false;
+  const vid = String(msg.videoId || "");
+  if (vid && vid !== String(state.videoId || "")) {
+    const list = Array.isArray(msg.results) ? msg.results : [];
+    pendingBatchFor(vid).push(...list);
+    subifyOverlayTrace("batch_waiting", { videoId: vid, lines: list.length });
+    return false;
+  }
+  applySubtitleBatch(msg.results);
+  return false;
+});
 browser.runtime.onMessage.addListener((msg,sender,sendResponse)=>{if(msg?.type==="subify-get-current-cue"){const now=Number(state.video?.currentTime||0),cue=activeCue(now);sendResponse({ok:true,cue:cue?{id:cue.id,start:cue.start,end:cue.end,text:cue.text,fa:state.translations.get(cue.id)||""}:null,videoId:state.videoId,currentTime:now});return false;}if(msg?.type==="subify-refresh-settings"){state.videoSettingsLoaded=false;void loadSettings();sendResponse({ok:true});return false;}if(msg?.type==="subify-clear-local-cache"){void clearLocalCache().then(()=>sendResponse({ok:true}));return true;}if(msg?.type==="subify-target-language-changed"){(async()=>{state.translations.clear();state.lastShownId="";state.persistentCacheLoaded=false;state.persistentCacheKey="";await loadSettings();if(state.trackKey){const base=state.trackKey.replace(/\|tl:[^|]*$/,"");state.trackKey=withTargetLang(base);}await loadPersistentTranslations();if(state.cues.length)void queueTranslateAll(state.cues,state.session,Number(state.video?.currentTime||0));sendResponse({ok:true});})();return true;}if(msg?.type==="subify-live-capture-started"){liveBeginCapture();state.liveTimeBase=Number(state.video?.currentTime||0);state.liveCue=null;state.liveHoldAt=null;state.liveForcedPause=false;state.lastLiveCueStart=null;return false;}if(msg?.type==="subify-live-hold"){if(!liveHold.userPaused)state.liveHoldAt=state.liveTimeBase+(Number(msg.at)||0);return false;}if(msg?.type==="subify-live-cue"){onLiveCue(msg);return false;}if(msg?.type==="subify-toggle-transcript"){toggleTranscriptPanel();sendResponse({ok:true,open:Boolean(state.transcriptPanelEl)});return false;}if(msg?.type==="subify-generated-subtitle-cue"){addGeneratedCue(msg.start,msg.end,msg.text);return false;}return false;});
+
+  // Progress pill (top corner): the lines translated so far for this video. The labels live here because this content
+  // script has no UI-language layer. The pill fades out a moment after the last line.
+  const PROG_LABELS = {
+    fa: ["ترجمه زیرنویس: {p}٪", "ترجمه زیرنویس کامل شد"],
+    en: ["Subtitles: {p}%", "Subtitles translated"],
+    ar: ["الترجمة: {p}%", "اكتملت الترجمة"],
+    es: ["Subtítulos: {p}%", "Subtítulos traducidos"],
+    tr: ["Altyazı: %{p}", "Altyazı çevirisi tamam"],
+    fr: ["Sous-titres : {p} %", "Sous-titres traduits"],
+    de: ["Untertitel: {p} %", "Untertitel übersetzt"],
+  };
+  let progPill = null, progHide = 0, progLang = "fa";
+  browser.storage.local.get("subify_popup_language").then((v) => { if (v && PROG_LABELS[v.subify_popup_language]) progLang = v.subify_popup_language; }).catch(() => {});
+  function renderProgressPill(p) {
+    clearTimeout(progHide);
+    if (p && p.videoId && state.videoId && p.videoId !== state.videoId) return;
+    const fresh = p && p.total > 0 && Date.now() - p.at < (p.finished ? 2500 : 20000);
+    if (!fresh) { if (progPill) progPill.style.opacity = "0"; return; }
+    if (!progPill) {
+      progPill = document.createElement("div");
+      progPill.id = "subify-progress-pill";
+      progPill.setAttribute("role", "status");
+      progPill.setAttribute("dir", "auto");
+      progPill.style.cssText = "position:fixed;top:14px;inset-inline-end:14px;z-index:2147483000;min-width:132px;box-sizing:border-box;padding:7px 11px 8px;border-radius:10px;background:#0E0D13;border:1px solid rgba(255,255,255,.1);color:#F4F3F8;font:600 11.5px/1.25 system-ui,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none;opacity:0;transition:opacity .15s ease";
+      const txt = document.createElement("span");
+      txt.className = "sp-text";
+      const track = document.createElement("div");
+      track.style.cssText = "margin-top:6px;height:2px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden";
+      const bar = document.createElement("i");
+      bar.style.cssText = "display:block;height:100%;width:0;background:#7C5CFF;transition:width .15s ease,background-color .15s ease";
+      track.appendChild(bar);
+      progPill.append(txt, track);
+      document.body.appendChild(progPill);
+    }
+    const pct = Math.max(0, Math.min(100, Math.round(p.done * 100 / p.total)));
+    const L = PROG_LABELS[progLang] || PROG_LABELS.en;
+    const num = progLang === "fa" ? String(pct).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[d]) : String(pct);
+    const done = pct >= 100;
+    progPill.querySelector(".sp-text").textContent = done ? L[1] : L[0].replace("{p}", num);
+    const bar = progPill.querySelector("i");
+    bar.style.width = pct + "%";
+    bar.style.background = done ? "#10B981" : "#7C5CFF";
+    progPill.style.opacity = "1";
+    if (done || p.finished) progHide = setTimeout(() => { progPill.style.opacity = "0"; }, 2200);
+  }
 
   browser.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
+    if (changes.subifyProgress) renderProgressPill(changes.subifyProgress.newValue);
     if (changes.subify_settings || changes.subify_subtitle_enabled) void loadSettings();
     if (changes.subify_learning) void loadLearningConfig();
     // Dubbing and subtitles are independent features. Turning dubbing off

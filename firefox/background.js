@@ -70,8 +70,9 @@ const DEFAULT_SETTINGS = {
   recordMaxSeconds: 5400,
   exportDuck: 0.18,
   exportDubGain: 1.0,
-  duckLevel: 0.20,
+  duckLevel: 0.18,
   dubGain: 1.6,
+  dubWallet: false, // true: dubbing voice comes from Subify Server (auth/audio.php) instead of the personal Gemini key
   playbackRate: 1.0,
   skipPersian: true,
   skipLangs: "",
@@ -608,6 +609,7 @@ async function linkInstallToAccount(install) {
 }
 
 async function sendDailyReport() {
+  if (!(await SubifyConsent.telemetryAllowed())) return; // optional, off unless ticked in the first-run notice
   const { subify_telemetry_last, pd_stats } = await browser.storage.local.get(["subify_telemetry_last", "pd_stats"]);
   const days = (pd_stats && pd_stats.days) || {};
   const install = await telemetryInstallId();
@@ -719,7 +721,7 @@ browser.alarms.create("subify-history", { delayInMinutes: 2, periodInMinutes: 15
 
 async function startFirefoxCaptionDubbing(tabId) {
   const settings = await getSettings();
-  if (!settings.apiKey) {
+  if (!settings.apiKey && !dubWalletMode(settings)) {
     await setState({ active: false, error: DUB_KEY_TEXT });
     await log("No API key configured", "error");
     try { await browser.runtime.openOptionsPage(); } catch (_) {}
@@ -735,7 +737,7 @@ async function startFirefoxCaptionDubbing(tabId) {
   });
   await browser.storage.local.set({ subify_dubbing_enabled: true });
   try {
-    await browser.tabs.sendMessage(tabId, { type: "firefox-dub-toggle", enabled: true });
+    await browser.tabs.sendMessage(tabId, { type: "firefox-dub-toggle", enabled: true, wallet: dubWalletMode(settings) });
   } catch (_) {}
   browser.browserAction.setBadgeText({ text: "فا" });
   browser.browserAction.setBadgeBackgroundColor({ color: "#0e7a5f" });
@@ -752,6 +754,56 @@ async function stopFirefoxCaptionDubbing(reason) {
     try { await browser.tabs.sendMessage(st.tabId, { type: "firefox-dub-toggle", enabled: false }); } catch (_) {}
   }
   if (reason) await log("Stopped: " + reason);
+}
+
+// Wallet dubbing: one Persian line spoken by Subify Server's voice (auth/audio.php, eleven-v4-turbo). No personal key is used.
+// Returns the MP3 as base64. Errors carry a code of SUBIFY_FREE_AI_TEXT.
+function subifyBytesToB64(buf) {
+  const u = new Uint8Array(buf);
+  let s = "";
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+async function subifyDubSpeech(msg) {
+  const text = String(msg.text || "").trim();
+  if (!text) throw subifyFreeAiError("failed");
+  const speed = Math.min(1.45, Math.max(1, Number(msg.speed) || 1));
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 30000);
+  try {
+    const res = await fetch(SUBIFY_SITE + "/auth/audio.php?action=speech", {
+      method: "POST",
+      signal: ctl.signal,
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        text,
+        model: "eleven-v4-turbo",
+        speed: Math.round(speed * 100) / 100,
+        gender: msg.gender === "female" ? "female" : "male",
+        title: String(msg.title || "dub").slice(0, 120),
+        source: String(msg.source || "").slice(0, 120)
+      })
+    });
+    if (!res.ok) {
+      let code = SUBIFY_FREE_AI_STATUS_CODES[res.status] || "failed";
+      try {
+        const j = await res.json();
+        if (j && j.error === "member_limit") code = "quota";
+        if (j && j.error === "global_limit") code = "capacity";
+        if (j && j.error === "insufficient_balance") code = "dub_balance";
+      } catch (_) {}
+      throw subifyFreeAiError(code);
+    }
+    const buf = await res.arrayBuffer();
+    if (!buf.byteLength) throw subifyFreeAiError("empty");
+    return { mp3B64: subifyBytesToB64(buf), model: res.headers.get("X-Sfy-Tts-Model") || "" };
+  } catch (e) {
+    if (e && e.code) throw e;
+    throw subifyFreeAiError("network");
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function firefoxCaptionDubTts(text) {
@@ -963,24 +1015,36 @@ function stripTrailingPeriod(text) {
   return t.endsWith(".") && !t.endsWith("..") ? t.slice(0, -1) : t;
 }
 
-// The reply, read strictly. An "id|text" reply is read line by line; a reply that starts with { or [ (or has no id line)
-// is read as the old JSON shape. Nothing is assigned to a cue unless its id is in the batch.
+// The reply, read strictly. Markdown fences on their own lines are dropped; an "id|text" reply is read line by line; a reply
+// that starts with { or [ (or has no id line) is read as the old JSON shape. Nothing is assigned to a cue unless its id is in
+// the batch. A reply with no usable line throws an Error whose code is "parse_error" (the raw reply is in .raw).
+function subtitleParseError(provider, reason, raw, detail = "") {
+  const e = new Error(`${provider} subtitle reply could not be read (${reason})`);
+  e.code = "parse_error";
+  e.reason = reason;
+  e.raw = String(raw || "").slice(0, 400);
+  e.detail = String(detail || "");
+  return e;
+}
 function parseSubtitleResults(text, provider, lang = "fa", items = []) {
-  const reply = String(text || "").replace(/```json|```/g, "").trim();
-  if (!reply) throw new Error(`${provider} returned no subtitle translation text`);
+  const raw = String(text || "");
+  const reply = raw.replace(/^[ \t]*```[A-Za-z0-9_-]*[ \t]*$/gm, "").replace(/```/g, "").trim();
+  if (!reply) throw subtitleParseError(provider, "empty", raw);
   let texts = null;
-  if (!/^[\[{]/.test(reply)) {
+  if (!/^\s*[\[{]\s*["{\[\]}]/.test(reply)) {
     const r = SubifyAiRoute.parseIdLines(reply, items.length);
-    if (!r.ok) throw new Error(`${provider} subtitle reply ids do not match the batch (${r.reason})`);
     if (r.texts.some(Boolean)) texts = r.texts;
   }
-  if (!texts) texts = jsonReplyTexts(reply, provider, lang, items);
+  if (!texts) {
+    try { texts = jsonReplyTexts(reply, provider, lang, items); }
+    catch (e) { throw subtitleParseError(provider, "no-usable-lines", raw, e.message); }
+  }
   const out = SubifyAiRoute.attachTexts(items, texts).map(x => {
     const t = stripTrailingPeriod(lang === "fa" ? applyPersianPunctuation(x.text) : x.text);
     // Keep `fa` as a compatibility alias because older UI/export code reads it.
     return { id: x.id, start: x.start, end: x.end, text: t, fa: t, translation: t };
   }).filter(x => x.id && x.text);
-  if (!out.length) throw new Error(`${provider} returned an empty subtitle translation`);
+  if (!out.length) throw subtitleParseError(provider, "no-usable-lines", raw);
   return out;
 }
 
@@ -1170,13 +1234,36 @@ function isQuotaOrTransientError(error) {
 // withModelFallback already handles via 404s) — a couple of short backoff
 // attempts on the SAME model/call clears most transient rate-limit blips
 // without silently swallowing a persistent problem.
+// Personal Gemini TTS is rate limited hard: calls start at least 6.5 s apart, and a 429's own retryDelay moves the next start.
+const TTS_SPACING_MS = 6500;
+let ttsNextAt = 0;
+async function ttsSlot() {
+  const wait = Math.max(0, ttsNextAt - Date.now());
+  ttsNextAt = Math.max(ttsNextAt, Date.now()) + TTS_SPACING_MS; // reserved before waiting, so concurrent calls queue in order
+  if (wait) await new Promise((r) => setTimeout(r, wait));
+}
+async function ttsHttpError(res) {
+  const body = await res.text();
+  const err = new Error(`TTS ${res.status}: ${body.slice(0, 180)}`);
+  if (res.status === 429) {
+    const m = /"retryDelay"\s*:\s*"([\d.]+)s"/.exec(body) || /retry in ([\d.]+)s/i.exec(body);
+    const ms = m ? Math.ceil(Math.min(65, Math.max(1, Number(m[1]))) * 1000) + 250 : TTS_SPACING_MS;
+    ttsNextAt = Math.max(ttsNextAt, Date.now() + ms);
+    err.retryAfterMs = ms;
+    const s = Math.ceil(ms / 1000);
+    err.message = `TTS 429: سقف درخواست‌های Gemini پر شده؛ حدود ${s} ثانیه صبر کن و دوباره امتحان کن. (Gemini quota reached, retrying in about ${s}s)`;
+  }
+  return err;
+}
+
 async function withTransientRetry(fn, delaysMs = [1200, 2800]) {
   for (let i = 0; ; i++) {
     try { return await fn(); }
     catch (e) {
       if (i >= delaysMs.length || !isQuotaOrTransientError(e)) throw e;
-      await log(`Rate-limited (attempt ${i + 1}): retrying in ${Math.round(delaysMs[i] / 100) / 10}s…`, "warn");
-      await new Promise((r) => setTimeout(r, delaysMs[i]));
+      const wait = Number(e && e.retryAfterMs) > 0 ? Math.min(65000, e.retryAfterMs) : delaysMs[i];
+      await log(`Rate-limited (attempt ${i + 1}): retrying in ${Math.round(wait / 100) / 10}s…`, "warn");
+      await new Promise((r) => setTimeout(r, wait));
     }
   }
 }
@@ -1272,6 +1359,7 @@ function pickVoice(settings, gender) {
 }
 
 async function synthesizePersian(text, settings, model, voice, gender) {
+  await ttsSlot();
   const url = `${GEMINI_BASE}/${model}:generateContent?key=${encodeURIComponent(settings.apiKey)}`;
   const style = gender === "female"
     ? "با صدای زنانه و لحن طبیعی گویندهٔ دوبله بخوان"
@@ -1288,7 +1376,7 @@ async function synthesizePersian(text, settings, model, voice, gender) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body)
   });
-  if (!res.ok) throw new Error(`TTS ${res.status}: ${(await res.text()).slice(0, 180)}`);
+  if (!res.ok) throw await ttsHttpError(res);
   const data = await res.json();
   const part = (data.candidates?.[0]?.content?.parts || []).find(p => p.inlineData);
   if (!part) throw new Error("TTS returned no audio");
@@ -1298,6 +1386,7 @@ async function synthesizePersian(text, settings, model, voice, gender) {
 // Streaming synthesis: play the first audio packet as soon as it arrives
 // instead of waiting for the whole utterance to finish generating.
 async function synthesizePersianStream(text, settings, model, voice, gender, onPacket) {
+  await ttsSlot();
   const url = `${GEMINI_BASE}/${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(settings.apiKey)}`;
   const style = gender === "female"
     ? "با صدای زنانه و لحن طبیعی گویندهٔ دوبله بخوان"
@@ -1314,7 +1403,7 @@ async function synthesizePersianStream(text, settings, model, voice, gender, onP
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body)
   });
-  if (!res.ok) throw new Error(`TTS ${res.status}: ${(await res.text()).slice(0, 180)}`);
+  if (!res.ok) throw await ttsHttpError(res);
   if (!res.body) throw new Error("TTS stream unsupported here");
 
   const reader = res.body.getReader();
@@ -1441,6 +1530,7 @@ async function handleChunk(msg) {
       pcmB64,
       sampleRate: 24000,
       playbackRate: settings.playbackRate,
+      seconds: msg.seconds,
       duckLevel: settings.duckLevel
     }).catch(() => {});
 
@@ -1730,6 +1820,7 @@ browser.tabs.onUpdated.addListener(async (tabId, info, tab) => {
 // The session cookie lives on sub-ify.site (HttpOnly). The extension never sees a token: it only asks
 // https://sub-ify.site/auth/me.php "who is signed in?" is asked through the bridge (subify-api-core.js), kept for one minute.
 const SUBIFY_SITE = "https://sub-ify.site";
+const SUBIFY_MY_SITE = "https://my.sub-ify.site"; // member panel: sign-in and top-up open here
 const SUBIFY_GATED = new Set(["subify-translate", "subify-page-translate", "subify-vocab-enrich", "subify-vocab-batch", "subify-grammar", "subify-vocab-grammar", "popup-start", "popup-test-live", "subify-cloud-cache-get", "subify-cloud-cache-put", "subify-cache-status", "subify-set-dubbing", "subify-set-dubbing-audio"]);
 
 async function subifyAuthState(force) {
@@ -1750,7 +1841,7 @@ async function subifyAuthState(force) {
   return value;
 }
 
-const SUBIFY_AUTH_ERROR = "ده ویدیوی اول بدون ورود رایگان بود؛ برای ادامه وارد شو (روی آیکون افزونه بزن ← ورود) · The first 10 videos were free without sign-in; sign in to continue (click the extension icon → Sign in)";
+const SUBIFY_AUTH_ERROR = "استفادهٔ آزمایشی بدون ورود تمام شد؛ وارد شو (روی آیکون افزونه بزن ← ورود) و ۵٬۰۰۰ تومان اعتبار هدیهٔ خوش‌آمدگویی بگیر · The sign-in-free trial is used up; sign in (click the extension icon → Sign in) to get 5,000 toman of welcome wallet credit";
 
 // Subify Server with the subscription switch on: sign-in is asked for and guests get no trial. Own-key use never sees this.
 const SUBIFY_SIGNIN_TEXT = "برای استفاده از Subify Server با Google یا GitHub وارد شو · Sign in with Google or GitHub to use Subify Server";
@@ -1830,20 +1921,22 @@ const SUBIFY_FREE_AI_TEXT = {
   no_credits: "اعتبار Subify تمام شده؛ کلید AI خودت را ذخیره کن، یا بعداً کیف پول را شارژ کن",
   trial_budget: "بودجه‌ی امروز ترجمه‌ی آزمایشی تمام شده؛ فردا دوباره امتحان کن یا کلید AI خودت را ذخیره کن",
   trial_unavailable: "ترجمه‌ی آزمایشی الان در دسترس نیست؛ کمی بعد دوباره امتحان کن",
-  auth: "برای ترجمه‌ی رایگان Subify وارد حساب شو، یا کلید AI خودت را ذخیره کن",
+  auth: "برای ترجمه با اعتبار کیف پول Subify وارد حساب شو، یا کلید AI خودت را ذخیره کن",
   disabled: "ترجمه با Subify Server فعلاً خاموش است؛ کلید AI خودت را ذخیره کن",
   quota: "اعتبار کیف پول Subify تمام شده؛ کیف پول را شارژ کن، سپس دوباره امتحان کن",
-  capacity: "ظرفیت ترجمه‌ی رایگان الان پر است؛ کمی بعد دوباره امتحان کن",
+  capacity: "ظرفیت Subify Server الان پر است؛ کمی بعد دوباره امتحان کن",
   network: "اتصال به سرور Subify برقرار نشد؛ اینترنت را بررسی کن و دوباره امتحان کن",
   upstream: "سرویس هوش مصنوعی Subify پاسخ نداد؛ چند دقیقه دیگر دوباره امتحان کن",
   empty: "هوش مصنوعی جواب خالی داد؛ در پنل مدیریت «تست اتصال» را بزن و مدل دیگری انتخاب کن",
-  failed: "ترجمه‌ی رایگان انجام نشد؛ دوباره امتحان کن",
+  failed: "ترجمه با Subify Server انجام نشد؛ دوباره امتحان کن",
+  parse_error: "پاسخ هوش مصنوعی خوانده نشد؛ همین بخش دوباره ترجمه می‌شود",
   balance_empty: "اعتبار Subify تمام شد و ترجمه‌ی بقیه‌ی زیرنویس متوقف شد. کیف پول را شارژ کن، سپس دوباره امتحان کن",
-  model_not_allowed: "این مدل برای حساب تو فعال نیست؛ در تنظیمات مدل دیگری انتخاب کن"
+  model_not_allowed: "این مدل برای حساب تو فعال نیست؛ در تنظیمات مدل دیگری انتخاب کن",
+  dub_balance: "اعتبار کیف پول برای دوبله تمام شد؛ کیف پول را شارژ کن، سپس دوباره امتحان کن"
 };
 const SUBIFY_FREE_AI_STATUS_CODES = { 401: "auth", 402: "quota", 403: "disabled", 429: "capacity", 502: "upstream", 503: "capacity", 504: "upstream" };
 const SUBIFY_FREE_AI_HOLD_MS = 60000;
-// Dubbing needs the user's own Gemini key. Without it the dub refuses; it never calls Subify Server, the wallet or auth/ai.php.
+// Personal-key dubbing needs a Gemini key. Wallet dubbing (dubWalletMode) needs none and is billed through auth/audio.php.
 const DUB_KEY_TEXT = "برای دوبله کلید Gemini شخصی لازم است";
 let subifyFreeAiHold = { until: 0, code: "" };
 const subifyFreeAiFinishSeen = new Set();
@@ -1856,6 +1949,19 @@ function subifyFreeAiError(code) {
   e.code = code;
   return e;
 }
+// SubifyDebug: one line per step of a subtitle batch in the extension log (pd_log, shown in the popup's log).
+// Stages: request_sent, server_status, parsed_cues, batch_sent, parse_error, batch_skipped, and the overlay's
+// batch_waiting and overlay_rendered (they arrive as subify-trace messages).
+function subtitleTrace(stage, data = {}) {
+  const level = /error|skipped/.test(stage) ? "warn" : "info";
+  let payload = "";
+  try { payload = JSON.stringify(data); } catch (_) { payload = "{}"; }
+  log(`[SubifyDebug] ${stage} ${payload}`.slice(0, 300), level).catch(() => {});
+}
+browser.runtime.onMessage.addListener((msg) => {
+  if (msg && msg.type === "subify-trace") subtitleTrace(String(msg.stage || "trace"), msg.data || {});
+  return false;
+});
 
 // True when the chosen provider has a saved key this translation can use (the same rules as the branches in subify-translate).
 function subifyHasTextKey(settings, provider) {
@@ -1865,6 +1971,10 @@ function subifyHasTextKey(settings, provider) {
   if (provider === "custom") return !!(getCustomProvider(settings) || {}).apiKey;
   if (provider === "gemini") return !!settings.apiKey;
   return !!(settings.openRouterKey || settings.openaiKey || settings.apiKey);
+}
+// Wallet dubbing runs when the Wallet switch is on, or when Subify Server is the AI provider and no personal Gemini key is saved.
+function dubWalletMode(settings) {
+  return !!settings.dubWallet || (!settings.apiKey && !subifyHasTextKey(settings, settings.subtitleProvider || "auto"));
 }
 
 // One subtitle batch through the owner's key on the server. Throws an Error whose .code is a key of SUBIFY_FREE_AI_TEXT.
@@ -1876,15 +1986,22 @@ async function subifyFreeAiTranslate(cues, settings, videoId, model = "", cacheC
   const refuse = (code) => {
     const c = subifyFreeAiCode(code);
     // A slow or failed server call pauses only briefly; a refusal (quota, capacity, sign-in) pauses for a minute.
-    const ms = c === "upstream" || c === "network" || c === "empty" ? 6000 : SUBIFY_FREE_AI_HOLD_MS;
-    subifyFreeAiHold = { until: Date.now() + ms, code: c };
+    // A reply that could not be read holds nothing: the retry goes straight out.
+    if (c !== "parse_error") {
+      const ms = c === "upstream" || c === "network" || c === "empty" ? 6000 : SUBIFY_FREE_AI_HOLD_MS;
+      subifyFreeAiHold = { until: Date.now() + ms, code: c };
+    }
     return subifyFreeAiError(c);
   };
   const { prompt, lang, items } = subtitleItemsAndPrompt(cues, settings);
+  subtitleTrace("request_sent", { videoId: String(videoId || ""), page: !!page, lines: cues.length, model: String(model || "") });
   let res;
+  const ctl = new AbortController();
+  const killTimer = setTimeout(() => ctl.abort(), SUBIFY_CALL_TIMEOUT_MS);
   try {
     res = await fetch(SUBIFY_SITE + "/auth/ai.php?action=chat", {
       method: "POST",
+      signal: ctl.signal,
       credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -1900,9 +2017,12 @@ async function subifyFreeAiTranslate(cues, settings, videoId, model = "", cacheC
       })
     });
   } catch (e) {
-    throw refuse("network");
+    clearTimeout(killTimer);
+    throw refuse("upstream");
   }
   const data = await res.json().catch(() => ({}));
+  clearTimeout(killTimer);
+  subtitleTrace("server_status", { status: res.status, error: String(data.error || ""), model: String(data.model || "") });
   if (!res.ok) {
     // The server's reason goes to the extension log, so a failure can be traced without the server logs.
     await log(`Free Subify AI: HTTP ${res.status} ${data.error || ""}`.trim(), "warn");
@@ -1910,9 +2030,17 @@ async function subifyFreeAiTranslate(cues, settings, videoId, model = "", cacheC
   }
   await subifyRecordJob(data, model);
   let results = [];
-  try { results = parseSubtitleResults(String(data.choices?.[0]?.message?.content || ""), "Subify", lang, items); } catch (e) { results = []; }
+  try {
+    results = parseSubtitleResults(String(data.choices?.[0]?.message?.content || ""), "Subify", lang, items);
+  } catch (e) {
+    // The server settles only replies it could read (ai.php), so this is rare. The raw reply goes to the log.
+    await log(`Free Subify AI: reply not readable (${e.reason || "unknown"}) raw="${e.raw || ""}"`, "warn");
+    subtitleTrace("parse_error", { reason: e.reason || "", lines: items.length });
+    throw refuse("parse_error");
+  }
   // An empty or unreadable answer is said on the page, not left as a line stuck on "در حال ترجمه".
   if (!Array.isArray(results) || !results.length) { await log("Free Subify AI: reply had no subtitle lines", "warn"); throw refuse("empty"); }
+  subtitleTrace("parsed_cues", { count: results.length, of: items.length });
   return results;
 }
 
@@ -1931,29 +2059,43 @@ async function subifyRecordJob(data, model) {
 // batches go out one after another. While the balance is low it is read again after each batch, so a shrinking balance
 // shrinks the next batch. A balance that runs out stops the run and the cues already translated are kept. Nothing here
 // reserves or charges: the server does both.
-async function subifyStateRead() {
+// v2.12.2: the state answer is kept 15 s, so a run does not wait for (and the server does not answer) one state call per batch. The low-balance path asks again with force.
+let subifyStateMemo = { at: 0, json: null };
+async function subifyStateRead(force = false) {
+  if (!force && subifyStateMemo.json && Date.now() - subifyStateMemo.at < 15000) return subifyStateMemo.json;
   try {
     const r = await subifyApi.call({ path: "/auth/ai.php?action=state" });
-    return r && r.ok && r.json && r.json.ok !== false ? r.json : null;
+    const json = r && r.ok && r.json && r.json.ok !== false ? r.json : null;
+    if (json) subifyStateMemo = { at: Date.now(), json };
+    return json;
   } catch (e) { return null; }
 }
-// r14-fix3: the Subify Server batches. With the balance known and enough for the whole run: 80-line batches, three at a
+// r14-fix3: the Subify Server batches. With the balance known and enough for the whole run: 8-line batches, six at a
 // time, each finished batch reported as it arrives (opts.onBatch). With the balance low: one batch after another, sized to
 // the balance (as before). A batch is served from the shared cache where it can be (billed at the standard rate); only the
 // lines it lacks go to the AI. Capacity and upstream trouble retry the batch with a longer wait each time.
-const SUBIFY_POOL_LANES = 3;
+const SUBIFY_POOL_LANES = 5; // batches in flight at once on the pool path: 5 lanes of 18 lines (v2.12.2; the SQLite write lock makes parallel batches safe). Gisoo allows 8 calls at once for the whole account
+const SUBIFY_SKIP_CODES = ["capacity", "upstream", "parse_error", "empty", "network"]; // these skip one batch; the run goes on
+const SUBIFY_CALL_TIMEOUT_MS = 90000; // the server answers within 70 s; past this the call is cut and the batch skipped
 const SUBIFY_RETRY_MAX = 3;
-const SUBIFY_RETRY_CODES = ["capacity", "upstream"];
+const SUBIFY_RETRY_CODES = ["capacity", "upstream", "parse_error"];
 async function subifyCacheLookup(batch, settings, videoId, model, src) {
+  // v2.12.2: the server refuses the whole lookup (HTTP 400) for a video id it does not know or one blank line, and the trace showed 92 such calls. Those cost a round trip for nothing.
+  if (!/^[A-Za-z0-9_-]{6,20}$/.test(String(videoId || ""))) return new Map();
+  const idx = [];
+  const lines = [];
+  const enc = new TextEncoder();
+  batch.forEach((c, i) => { const t = cleanSubtitleText(c.text); if (t && enc.encode(t).length <= 2000) { idx.push(i); lines.push(t); } });
+  if (!lines.length) return new Map();
   try {
     const r = await subifyApi.call({
       path: "/auth/ai.php?action=sub_cache_get",
       method: "POST",
-      body: { video_id: String(videoId || ""), src, tgt: targetLangCode(settings), model, lines: batch.map(c => cleanSubtitleText(c.text)) }
+      body: { video_id: String(videoId || ""), src, tgt: targetLangCode(settings), model, lines }
     });
     if (!r || !r.ok || !r.json || r.json.ok === false) return new Map();
     return new Map(Object.entries(r.json.hits || {})
-      .map(([k, v]) => [Number(k), String(v || "")])
+      .map(([k, v]) => [idx[Number(k)], String(v || "")])
       .filter(([k, v]) => Number.isInteger(k) && v));
   } catch (e) { return new Map(); }
 }
@@ -1971,6 +2113,16 @@ function expandMergedResults(results, groupsById) {
   }
   return out;
 }
+// Live progress for the popup bar and the video overlay pill: cues translated so far, written to storage.local.
+// Readers ignore a value older than 20 s while it is running, and hide a finished one after a few seconds.
+const subifyProgressState = { videoId: "", done: 0, total: 0 };
+function subifyProgressWrite(finished, failed = false) {
+  try { browser.storage.local.set({ subifyProgress: { ...subifyProgressState, finished, failed, at: Date.now() } }).catch(() => {}); } catch (e) { /* no storage: no bar */ }
+}
+function subifyProgressStart(videoId, total) { Object.assign(subifyProgressState, { videoId: String(videoId || ""), done: 0, total }); subifyProgressWrite(false); }
+function subifyProgressAdd(n) { subifyProgressState.done = Math.min(subifyProgressState.total, subifyProgressState.done + n); subifyProgressWrite(false); }
+function subifyProgressDone() { subifyProgressState.done = subifyProgressState.total; subifyProgressWrite(true); }
+function subifyProgressFail() { subifyProgressWrite(true, true); }
 async function subifyManagedBatches(cues, settings, videoId, opts = {}) {
   const st0 = await subifyStateRead();
   const row = SubifyAiRoute.pickRow(st0, settings.subifyModel || "");
@@ -2007,10 +2159,26 @@ async function subifyManagedBatches(cues, settings, videoId, opts = {}) {
       }
     }
   };
+  // A batch that comes back short (a line missing, or a reply that could not be read) gets one retry in parts of 4 lines.
+  // Lines still missing after that are left for the overlay, which marks them failed after three passes.
+  let lastCode = ""; // the real reason of the last batch that was skipped (v2.12.2: it used to be lost, and the page always said "empty reply")
+  const runFull = async (batch) => {
+    let got = [];
+    try { got = await runBatch(batch); }
+    catch (e) { if (!SUBIFY_SKIP_CODES.includes(e.code)) throw e; lastCode = e.code; }
+    const done = new Set(got.map(r => String(r.id)));
+    const left = batch.filter(c => !done.has(String(c.id)));
+    for (let i = 0; i < left.length; i += 4) {
+      try { got = got.concat(await translateBatch(left.slice(i, i + 4))); }
+      catch (e) { if (!SUBIFY_SKIP_CODES.includes(e.code)) throw e; lastCode = e.code; }
+    }
+    return got;
+  };
   const haltOf = (e) => (e.code === "no_credits" ? "balance_empty" : subifyFreeAiCode(e.code));
   const results = [];
+  let failed = 0;
   // The whole run fits the balance (or the balance is unknown and the server decides per request): the pool.
-  const all = SubifyAiRoute.groupCues(cues, Infinity, 80);
+  const all = SubifyAiRoute.groupCues(cues, Infinity, 18);
   const total = avail === null ? 0 : all.reduce((n, b) => n + costOf(b), 0);
   // The pool only when the balance is not low (low balance keeps the shrinking batches below).
   const notLow = avail === null || avail >= SubifyAiRoute.LOW_TOMAN * SubifyAiRoute.MICRO_PER_TOMAN;
@@ -2020,24 +2188,38 @@ async function subifyManagedBatches(cues, settings, videoId, opts = {}) {
     const lane = async () => {
       while (!halt && next < all.length) {
         const batch = all[next++];
-        try { results.push(...await runBatch(batch)); }
-        catch (e) { halt = haltOf(e); }
+        try {
+          const got = await runFull(batch);
+          if (!got.length) { failed++; subtitleTrace("batch_skipped", { lines: batch.length, reason: lastCode || "empty" }); }
+          results.push(...got);
+        }
+        catch (e) {
+          if (SUBIFY_SKIP_CODES.includes(e.code)) { failed++; lastCode = e.code; subtitleTrace("batch_skipped", { lines: batch.length, reason: e.code || e.reason || "" }); continue; }
+          halt = haltOf(e);
+        }
       }
     };
     await Promise.all(Array.from({ length: Math.min(SUBIFY_POOL_LANES, all.length) }, lane));
-    return { results, halt };
+    return { results, halt, failed, lastCode };
   }
   // The balance is low: one batch after another, each sized to what the balance can pay for.
   let remaining = cues.slice();
   while (remaining.length) {
     const plan = SubifyAiRoute.planNextBatch(remaining, avail, costOf);
-    if (plan.halt) return { results, halt: "balance_empty" };
-    try { results.push(...await runBatch(plan.batch)); }
-    catch (e) { return { results, halt: haltOf(e) }; }
+    if (plan.halt) return { results, halt: "balance_empty", failed, lastCode };
+    try {
+      const got = await runFull(plan.batch);
+      if (!got.length) { failed++; subtitleTrace("batch_skipped", { lines: plan.batch.length, reason: lastCode || "empty" }); }
+      results.push(...got);
+    }
+    catch (e) {
+      if (!SUBIFY_SKIP_CODES.includes(e.code)) return { results, halt: haltOf(e), failed, lastCode };
+      failed++; lastCode = e.code; subtitleTrace("batch_skipped", { lines: plan.batch.length, reason: e.code || e.reason || "" });
+    }
     remaining = remaining.slice(plan.batch.length);
-    if (plan.low && remaining.length) { const next = SubifyAiRoute.balanceMicro(await subifyStateRead()); if (next !== null) avail = next; }
+    if (plan.low && remaining.length) { const next = SubifyAiRoute.balanceMicro(await subifyStateRead(true)); if (next !== null) avail = next; }
   }
-  return { results, halt: "" };
+  return { results, halt: "", failed, lastCode };
 }
 
 // Per browser session (storage.session): the videos the owner's key translated part of ("served"), and the ones reported finished ("done").
@@ -2081,7 +2263,7 @@ async function subifyLogout() {
 // ---------- sign-in result: a failed sign-in returns to sub-ify.site with ?sfy_auth=<code>; keep the code for the gate ----------
 browser.tabs.onUpdated.addListener((tabId, info, tab) => {
   const url = (info && info.url) || (tab && tab.url) || "";
-  if (!url.startsWith(SUBIFY_SITE + "/")) return;
+  if (!url.startsWith(SUBIFY_SITE + "/") && !url.startsWith(SUBIFY_MY_SITE + "/")) return;
   const m = /[?&]sfy_auth=([a-z]+)/.exec(url);
   if (!m) return;
   try { Promise.resolve(browser.storage.local.set({ subifyAuthNotice: { code: m[1], at: Date.now() } })).catch(() => {}); } catch (e) {}
@@ -2343,7 +2525,7 @@ browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     switch (msg.type) {
       case "subify-auth-open": {
         const p = msg.provider === "github" ? "github" : "google";
-        try { await browser.tabs.create({ url: SUBIFY_SITE + "/auth/login.php?provider=" + p + "&return=" + encodeURIComponent(SUBIFY_SITE + "/?ext=1") }); sendResponse({ ok: true }); } catch (e) { sendResponse({ ok: false }); }
+        try { await browser.tabs.create({ url: SUBIFY_MY_SITE + "/?source=extension&provider=" + p }); sendResponse({ ok: true }); } catch (e) { sendResponse({ ok: false }); }
         break;
       }
       case "subify-tickets-list": { sendResponse(await subifyTicketCall("GET", null)); break; }
@@ -2425,11 +2607,13 @@ browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         try {
           const settings = await getSettings();
           // r14-fix3: a managed run takes up to 120 lines (merged, batched and run three at a time); the other paths keep 24.
-          const managedRun = !msg.dubbing && !subifyHasTextKey(settings, settings.subtitleProvider || "auto");
+          // Wallet dubbing (dubWalletMode) takes its lines through the managed path below, like any subtitle.
+          const dubPersonal = !!msg.dubbing && !dubWalletMode(settings);
+          const managedRun = !dubPersonal && !subifyHasTextKey(settings, settings.subtitleProvider || "auto");
           const cues = Array.isArray(msg.cues) ? msg.cues.slice(0, managedRun ? 120 : 24) : [];
           if (!cues.length) { sendResponse({ ok: true, results: [] }); break; }
-          if (msg.dubbing) {
-            // Dubbing text: the user's own Gemini key only. Without it the dub refuses, with no call to Subify Server or the wallet.
+          if (dubPersonal) {
+            // Personal-key dubbing text: the user's own Gemini key only. Without it the dub refuses, with no call to Subify Server.
             if (!settings.apiKey) { sendResponse({ ok: false, dubbing: true, code: "dub_key_required", error: DUB_KEY_TEXT }); break; }
             try {
               const chosen = settings.geminiSubtitleModel || settings.sttModel;
@@ -2461,17 +2645,22 @@ browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
               const groups = SubifyAiRoute.mergeFragments(cues);
               const groupsById = new Map(groups.map(g => [String(g.id), g]));
               const tabId = sender && sender.tab ? sender.tab.id : null;
+              const frameId = sender && typeof sender.frameId === "number" ? sender.frameId : 0;
+              subifyProgressStart(freeVideoId, cues.length);
               const run = await subifyManagedBatches(groups, settings, freeVideoId, {
                 sourceLang: String(msg.sourceLanguage || "").split(/[-_]/)[0],
                 onBatch: (merged) => {
                   const expanded = expandMergedResults(merged, groupsById);
+                  subifyProgressAdd(expanded.length);
                   if (tabId !== null && expanded.length) {
-                    browser.tabs.sendMessage(tabId, { type: "subify-batch-result", videoId: String(msg.videoId || freeVideoId || ""), results: expanded }).catch(() => {});
+                    subtitleTrace("batch_sent", { tabId, frameId, lines: expanded.length });
+                    browser.tabs.sendMessage(tabId, { type: "subify-batch-result", videoId: String(msg.videoId || freeVideoId || ""), results: expanded }, { frameId }).catch(() => {});
                   }
                 }
               });
               const results = expandMergedResults(run.results, groupsById);
-              if (!results.length) throw subifyFreeAiError(run.halt || "empty");
+              if (results.length) subifyProgressDone(); else subifyProgressFail();
+              if (!results.length) throw subifyFreeAiError(run.halt || (run.failed ? (run.lastCode || "upstream") : "empty"));
               await subifyFreeAiMark("served", freeVideoId);
               await recordUsage("subify", results);
               // A run that stopped early keeps the cues it translated; the overlay stops its queue on balance_empty.
@@ -2830,6 +3019,17 @@ browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         sendResponse({ ok: true, state });
         break;
       }
+      case "subify-dub-speech": {
+        try {
+          const r = await subifyDubSpeech(msg);
+          sendResponse({ ok: true, mp3B64: r.mp3B64, model: r.model });
+        } catch (e) {
+          // The wallet is empty: wallet dubbing stops and the reason shows in the popup.
+          if (e && e.code === "dub_balance") { await stopFirefoxCaptionDubbing("wallet balance is empty"); await setState({ error: SUBIFY_FREE_AI_TEXT.dub_balance }); }
+          sendResponse({ ok: false, error: String(e.code || e.message || e) });
+        }
+        break;
+      }
       case "firefox-caption-dub-tts": {
         try {
           const textValue = String(msg.text || "").trim();
@@ -3057,7 +3257,7 @@ browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     "subify-test-key", "subify-test-openai", "subify-test-openrouter",
     "subify-test-custom", "subify-list-custom-models",
     "popup-get-status", "subify-open-options", "popup-test-live", "popup-self-test",
-    "subify-set-dubbing", "subify-set-dubbing-audio", "firefox-caption-dub-tts",
+    "subify-set-dubbing", "subify-set-dubbing-audio", "firefox-caption-dub-tts", "subify-dub-speech",
     "subify-vocab-enrich", "subify-vocab-batch", "subify-grammar", "subify-vocab-grammar", "subify-vocab-list", "subify-account-videos", "subify-vocab-grade", "subify-roleplay-save", "subify-page-translate", "subify-ai-generate", "subify-roleplay-memo"
   ]);
   return requestTypes.has(msg?.type);
