@@ -1,3 +1,4 @@
+if (typeof importScripts === "function") importScripts("sfy-consent-gate.js");
 var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser global; same APIs live on chrome.*
 
 // Subify — background service worker
@@ -64,7 +65,7 @@ const DEFAULT_SETTINGS = {
   recordMaxSeconds: 5400,
   exportDuck: 0.18,
   exportDubGain: 1.0,
-  duckLevel: 0.20,
+  duckLevel: 0.18,
   dubGain: 1.6,
   dubWallet: false, // true: the dubbed voice comes from Subify Server (auth/audio.php), not the personal Gemini key; no offscreen engine runs
   playbackRate: 1.0,
@@ -603,6 +604,7 @@ async function linkInstallToAccount(install) {
 }
 
 async function sendDailyReport() {
+  if (!(await SubifyConsent.telemetryAllowed())) return; // optional, off unless ticked in the first-run notice
   const { subify_telemetry_last, pd_stats } = await browser.storage.local.get(["subify_telemetry_last", "pd_stats"]);
   const days = (pd_stats && pd_stats.days) || {};
   const install = await telemetryInstallId();
@@ -1272,13 +1274,36 @@ function isQuotaOrTransientError(error) {
 // withModelFallback already handles via 404s) — a couple of short backoff
 // attempts on the SAME model/call clears most transient rate-limit blips
 // without silently swallowing a persistent problem.
+// Personal Gemini TTS is rate limited hard: calls start at least 6.5 s apart, and a 429's own retryDelay moves the next start.
+const TTS_SPACING_MS = 6500;
+let ttsNextAt = 0;
+async function ttsSlot() {
+  const wait = Math.max(0, ttsNextAt - Date.now());
+  ttsNextAt = Math.max(ttsNextAt, Date.now()) + TTS_SPACING_MS; // reserved before waiting, so concurrent calls queue in order
+  if (wait) await new Promise((r) => setTimeout(r, wait));
+}
+async function ttsHttpError(res) {
+  const body = await res.text();
+  const err = new Error(`TTS ${res.status}: ${body.slice(0, 180)}`);
+  if (res.status === 429) {
+    const m = /"retryDelay"\s*:\s*"([\d.]+)s"/.exec(body) || /retry in ([\d.]+)s/i.exec(body);
+    const ms = m ? Math.ceil(Math.min(65, Math.max(1, Number(m[1]))) * 1000) + 250 : TTS_SPACING_MS;
+    ttsNextAt = Math.max(ttsNextAt, Date.now() + ms);
+    err.retryAfterMs = ms;
+    const s = Math.ceil(ms / 1000);
+    err.message = `TTS 429: سقف درخواست‌های Gemini پر شده؛ حدود ${s} ثانیه صبر کن و دوباره امتحان کن. (Gemini quota reached, retrying in about ${s}s)`;
+  }
+  return err;
+}
+
 async function withTransientRetry(fn, delaysMs = [1200, 2800]) {
   for (let i = 0; ; i++) {
     try { return await fn(); }
     catch (e) {
       if (i >= delaysMs.length || !isQuotaOrTransientError(e)) throw e;
-      await log(`Rate-limited (attempt ${i + 1}): retrying in ${Math.round(delaysMs[i] / 100) / 10}s…`, "warn");
-      await new Promise((r) => setTimeout(r, delaysMs[i]));
+      const wait = Number(e && e.retryAfterMs) > 0 ? Math.min(65000, e.retryAfterMs) : delaysMs[i];
+      await log(`Rate-limited (attempt ${i + 1}): retrying in ${Math.round(wait / 100) / 10}s…`, "warn");
+      await new Promise((r) => setTimeout(r, wait));
     }
   }
 }
@@ -1374,6 +1399,7 @@ function pickVoice(settings, gender) {
 }
 
 async function synthesizePersian(text, settings, model, voice, gender) {
+  await ttsSlot();
   const url = `${GEMINI_BASE}/${model}:generateContent?key=${encodeURIComponent(settings.apiKey)}`;
   const style = gender === "female"
     ? "با صدای زنانه و لحن طبیعی گویندهٔ دوبله بخوان"
@@ -1390,7 +1416,7 @@ async function synthesizePersian(text, settings, model, voice, gender) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body)
   });
-  if (!res.ok) throw new Error(`TTS ${res.status}: ${(await res.text()).slice(0, 180)}`);
+  if (!res.ok) throw await ttsHttpError(res);
   const data = await res.json();
   const part = (data.candidates?.[0]?.content?.parts || []).find(p => p.inlineData);
   if (!part) throw new Error("TTS returned no audio");
@@ -1400,6 +1426,7 @@ async function synthesizePersian(text, settings, model, voice, gender) {
 // Streaming synthesis: play the first audio packet as soon as it arrives
 // instead of waiting for the whole utterance to finish generating.
 async function synthesizePersianStream(text, settings, model, voice, gender, onPacket) {
+  await ttsSlot();
   const url = `${GEMINI_BASE}/${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(settings.apiKey)}`;
   const style = gender === "female"
     ? "با صدای زنانه و لحن طبیعی گویندهٔ دوبله بخوان"
@@ -1416,7 +1443,7 @@ async function synthesizePersianStream(text, settings, model, voice, gender, onP
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body)
   });
-  if (!res.ok) throw new Error(`TTS ${res.status}: ${(await res.text()).slice(0, 180)}`);
+  if (!res.ok) throw await ttsHttpError(res);
   if (!res.body) throw new Error("TTS stream unsupported here");
 
   const reader = res.body.getReader();
@@ -1554,6 +1581,7 @@ async function handleChunk(msg) {
       pcmB64,
       sampleRate: 24000,
       playbackRate: settings.playbackRate,
+      seconds: msg.seconds,
       duckLevel: settings.duckLevel
     }).catch(() => {});
 

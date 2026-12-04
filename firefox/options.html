@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
+<script src="sfy-consent-gate.js"></script>
   <meta name="sby-build" content="4d6f62696e626962616b">
 
 <meta charset="utf-8">
@@ -441,7 +442,7 @@ html:not([lang="fa"]):not([lang="ar"]) body,html:not([lang="fa"]):not([lang="ar"
         <div class="field"><label for="liveModel">مدل Live</label><select id="liveModel"><option value="gemini-3.5-live-translate-preview">gemini-3.5-live-translate-preview</option></select></div>
         <div class="field"><label for="liveVoice">صدای Live</label><select id="liveVoice"><option value="auto">Auto، هماهنگ با گوینده</option><option value="Charon">Charon</option><option value="Puck">Puck</option><option value="Fenrir">Fenrir</option><option value="Orus">Orus</option><option value="Leda">Leda</option><option value="Kore">Kore</option><option value="Aoede">Aoede</option><option value="Zephyr">Zephyr</option></select></div>
         <div class="field"><label for="sttModel">مدل تشخیص (STT)</label><select id="sttModel"><option value="gemini-3.5-flash">gemini-3.5-flash (پیش‌فرض)</option><option value="gemini-3-flash">gemini-3-flash</option><option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option></select><div class="hint">پیش‌فرض روی gemini-3.5-flash قرار دارد.</div></div>
-        <div class="field"><label for="ttsModel">مدل صدا (TTS)</label><select id="ttsModel"><option value="gemini-3.1-flash-tts-preview">gemini-3.1-flash-tts-preview (پیش‌فرض)</option><option value="gemini-2.5-flash-preview-tts">gemini-2.5-flash-preview-tts</option></select><div class="hint">پیش‌فرض روی gemini-3.1-flash-tts-preview قرار دارد.</div></div>
+        <div class="field"><label for="ttsModel">مدل صدا (TTS)</label><select id="ttsModel"><option value="gemini-3.1-flash-tts-preview">gemini-3.1-flash-tts-preview (پیش‌فرض)</option></select><div class="hint">پیش‌فرض روی gemini-3.1-flash-tts-preview قرار دارد.</div></div>
         <div class="field"><label for="recordMaxSeconds">حداکثر ضبط، دقیقه</label><input id="recordMaxSeconds" type="number" min="5" max="240" step="5"></div>
         </div></details>
         <div class="field check"><input id="autoFallback" type="checkbox"><label for="autoFallback">اگر Live در دسترس نبود، خودکار به Chunked برود</label></div>
@@ -577,7 +578,7 @@ html:not([lang="fa"]):not([lang="ar"]) body,html:not([lang="fa"]):not([lang="ar"
         <a href="https://t.me/subifysupp" target="_blank" rel="noopener noreferrer"><span>پشتیبانی تلگرام</span><small>t.me/subifysupp</small></a>
         <a href="#account"><span>ثبت تیکت</span><small>از داخل حساب من</small></a>
         <a href="https://sub-ify.site/docs/" target="_blank" rel="noopener noreferrer"><span>مستندات</span><small>راهنمای گام‌به‌گام</small></a>
-        <a href="https://sub-ify.site/privacy/" target="_blank" rel="noopener noreferrer"><span>حریم خصوصی</span><small>داده‌ها و مجوزها</small></a>
+        <a href="https://sub-ify.site/privacy" target="_blank" rel="noopener noreferrer"><span>Privacy Policy / حریم خصوصی</span><small>داده‌ها و مجوزها</small></a>
         <a href="https://sub-ify.site/" target="_blank" rel="noopener noreferrer"><span>سایت Subify</span><small>sub-ify.site</small></a>
       </div></div>
       <div class="section"><div class="card mobin-card">
@@ -658,5 +659,6 @@ html:not([lang="fa"]):not([lang="ar"]) body,html:not([lang="fa"]):not([lang="ar"
 </main>
 
 <script src="ui-language.js"></script><script src="ui-i18n-extra.js"></script><script src="options-i18n.js"></script><script src="select-menu.js"></script><script src="account-gate.js"></script><script src="learning-core.js"></script><script src="options.js"></script>
+<script src="sfy-consent.js"></script>
 </body>
 </html>

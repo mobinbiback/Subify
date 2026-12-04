@@ -144,6 +144,8 @@ function setSafeHTML(el, html) {
     firefoxDubScheduled: new Set(),
     firefoxDubOriginalMuted: null,
     firefoxDubOriginalVolume: null,
+    firefoxDubLastOrig: null,
+    firefoxDubNext: 0,
     firefoxDubRequestChain: Promise.resolve()
   };
 
@@ -3283,6 +3285,7 @@ function setSafeHTML(el, html) {
   }
 
   function firefoxDubStopSources() {
+    state.firefoxDubNext = 0;
     for (const source of state.firefoxDubSources) {
       try { source.stop(0); } catch (_) {}
     }
@@ -3337,14 +3340,23 @@ function setSafeHTML(el, html) {
     if (state.firefoxDubScheduled.has(id)) return;
     state.firefoxDubScheduled.add(id);
     const buffer = firefoxDubDecodePcm(pcmB64, sampleRate);
+    const want = ctx.currentTime + Math.max(0, Number(cue.start) - now);
+    const startAt = Math.max(want, state.firefoxDubNext || 0); // 120 ms guard after the previous line
+    if (startAt - want > 1.5) return;
+    firefoxDubSchedule(ctx, buffer, startAt, 0, (Number(cue.end) - now) - (startAt - ctx.currentTime));
+  }
+
+  // r27: a line that overruns its cue window speeds up (1.0x to 1.32x, never below the user's speed) and fades in and out.
+  function firefoxDubSchedule(ctx, buffer, startAt, offset, windowSec) {
+    const playable = Math.max(0.05, buffer.duration - offset);
+    const rate = SfyDubSync.rate(playable, windowSec, state.settings?.playbackRate);
+    const seconds = playable / rate;
     const source = ctx.createBufferSource();
     source.buffer = buffer;
-    const baseRate = Number(state.settings?.playbackRate || 1);
-    const duration = Math.max(0.15, Number(cue.end) - Number(cue.start));
-    const fitRate = buffer.duration > duration * 1.15 ? Math.min(1.75, buffer.duration / duration) : 1;
-    source.playbackRate.value = Math.max(0.75, Math.min(1.75, baseRate * fitRate));
-    source.connect(state.firefoxDubGain);
-    firefoxDubStartLine(ctx, source, ctx.currentTime + Math.max(0, Number(cue.start) - now));
+    source.playbackRate.value = rate;
+    SfyDubSync.wire(ctx, source, state.firefoxDubGain, startAt, seconds);
+    state.firefoxDubNext = startAt + seconds + SfyDubSync.GUARD;
+    firefoxDubStartLine(ctx, source, startAt, offset);
   }
 
   // Same rule as background.js dubWalletMode(): the Wallet switch, or no personal key with Subify Server as the provider.
@@ -3414,13 +3426,12 @@ function setSafeHTML(el, html) {
     const now = Number(state.video.currentTime || 0);
     const late = Math.max(0, now - Number(cue.start));
     if (late >= buffer.duration) return;
-    state.firefoxDubScheduled.add(id);
-    const source = ctx.createBufferSource();
-    source.buffer = buffer;
-    source.playbackRate.value = Math.max(0.75, Math.min(1.75, Number(state.settings?.playbackRate || 1)));
-    source.connect(state.firefoxDubGain);
     const wait = Math.max(0, Number(cue.start) - now);
-    firefoxDubStartLine(ctx, source, ctx.currentTime + wait, wait > 0 ? 0 : late);
+    const want = ctx.currentTime + wait;
+    const startAt = Math.max(want, state.firefoxDubNext || 0); // 120 ms guard after the previous line
+    if (startAt - want > 1.5) return;
+    state.firefoxDubScheduled.add(id);
+    firefoxDubSchedule(ctx, buffer, startAt, wait > 0 ? 0 : Math.min(late, buffer.duration - 0.05), (Number(cue.end) - now) - (startAt - ctx.currentTime));
   }
 
   async function firefoxDubRequestCue(cue, fa, session) {
@@ -3479,25 +3490,25 @@ function setSafeHTML(el, html) {
   // track is kept low (not muted), so background music stays audible under the dub.
   // Applied only while a dub line plays (firefoxDubStartLine) and restored between lines,
   // on stop and on error.
-  // Level for the original video while a dub plays: the popup slider (pd_settings.duckLevel), 0.3 by default.
+  // Level for the original video while a dub plays: the popup slider (pd_settings.duckLevel), 0.18 by default.
   function firefoxDubDuckLevel() {
     const v = Number(state.firefoxDuckLevel);
-    return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.3;
+    return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.18;
   }
 
   function firefoxDubApplyDucking() {
     const video = state.video;
     if (!video) return;
     if (state.firefoxDubOriginalMuted === null) state.firefoxDubOriginalMuted = !!video.muted;
-    if (state.firefoxDubOriginalVolume === null) state.firefoxDubOriginalVolume = Number.isFinite(video.volume) ? video.volume : 1;
+    if (state.firefoxDubOriginalVolume === null) state.firefoxDubOriginalVolume = (video.__sfyRampBusy && Number.isFinite(state.firefoxDubLastOrig)) ? state.firefoxDubLastOrig : (Number.isFinite(video.volume) ? video.volume : 1);
     video.muted = false;
-    video.volume = Math.min(state.firefoxDubOriginalVolume, firefoxDubDuckLevel());
+    SfyDubSync.ramp(video, Math.min(state.firefoxDubOriginalVolume, firefoxDubDuckLevel()), 80);
   }
 
   function firefoxDubRestoreVolume(video) {
     if (video) {
       if (state.firefoxDubOriginalMuted !== null) video.muted = state.firefoxDubOriginalMuted;
-      if (state.firefoxDubOriginalVolume !== null) video.volume = state.firefoxDubOriginalVolume;
+      if (state.firefoxDubOriginalVolume !== null) { SfyDubSync.ramp(video, state.firefoxDubOriginalVolume, 160); state.firefoxDubLastOrig = state.firefoxDubOriginalVolume; }
     }
     state.firefoxDubOriginalMuted = null;
     state.firefoxDubOriginalVolume = null;

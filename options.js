@@ -17,7 +17,7 @@ const DEFAULTS = {
   autoFallback: true,
   recordSession: true,
   recordMaxSeconds: 5400,
-  duckLevel: 0.3,
+  duckLevel: 0.18,
   dubGain: 1.6,
   playbackRate: 1,
   skipPersian: true,

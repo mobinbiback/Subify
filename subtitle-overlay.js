@@ -3709,8 +3709,9 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
   // ---- Wallet dubbing: the page speaks each translated line with Subify Server's voice (background "subify-dub-speech").
   // Turned on by background.js (subify-wallet-dub-toggle) when pd_settings.dubWallet is set. Same rules as the Firefox path:
   // the next 4 lines only, 3 requests at a time, one speed per line from its length, the video kept low under the voice.
-  const walletDub = { on: false, ctx: null, gain: null, sources: new Set(), requested: new Set(), scheduled: new Set(), cache: new Map(), busy: 0, timer: null, origMuted: null, origVolume: null, duck: 0.2, vid: null, lastNow: null };
+  const walletDub = { on: false, ctx: null, gain: null, sources: new Set(), requested: new Set(), scheduled: new Set(), cache: new Map(), busy: 0, timer: null, origMuted: null, origVolume: null, lastOrig: null, next: 0, duck: 0.18, vid: null, lastNow: null };
   function walletDubStop() {
+    walletDub.next = 0;
     for (const source of walletDub.sources) { try { source.stop(0); } catch (_) {} }
     walletDub.sources.clear();
     walletDubApplyDucking(false);
@@ -3753,17 +3754,25 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
     const now = Number(state.video.currentTime || 0);
     const late = Math.max(0, now - Number(cue.start));
     if (late >= buffer.duration) return;
+    const wait = Math.max(0, Number(cue.start) - now);
+    const want = ctx.currentTime + wait;
+    const startAt = Math.max(want, walletDub.next || 0); // 120 ms guard after the previous line
+    if (startAt - want > 1.5) return;
     walletDub.scheduled.add(id);
+    const offset = wait > 0 ? 0 : Math.min(late, buffer.duration - 0.05);
+    // r27: a line that overruns its cue window speeds up (1.0x to 1.32x, never below the user's speed) and fades in and out.
+    const rate = SfyDubSync.rate(buffer.duration - offset, (Number(cue.end) - now) - (startAt - ctx.currentTime), state.settings?.playbackRate);
+    const seconds = (buffer.duration - offset) / rate;
     const source = ctx.createBufferSource();
     source.buffer = buffer;
-    source.playbackRate.value = Math.max(0.75, Math.min(1.75, Number(state.settings?.playbackRate || 1)));
-    source.connect(walletDub.gain);
+    source.playbackRate.value = rate;
+    SfyDubSync.wire(ctx, source, walletDub.gain, startAt, seconds);
     // The video is ducked only while this line is audible: from its start to its end (walletDubApplyDucking).
     source.onended = () => { walletDub.sources.delete(source); if (!walletDub.sources.size) walletDubApplyDucking(false); };
-    const wait = Math.max(0, Number(cue.start) - now);
-    try { source.start(ctx.currentTime + wait, wait > 0 ? 0 : late); } catch (_) { return; }
+    try { source.start(startAt, offset); } catch (_) { return; }
+    walletDub.next = startAt + seconds + SfyDubSync.GUARD;
     walletDub.sources.add(source);
-    setTimeout(() => { if (walletDub.sources.has(source)) walletDubApplyDucking(true); }, wait * 1000);
+    setTimeout(() => { if (walletDub.sources.has(source)) walletDubApplyDucking(true); }, Math.max(0, startAt - ctx.currentTime) * 1000);
   }
   async function walletDubCue(cue, fa, session, key) {
     while (walletDub.busy >= 3) {
@@ -3828,7 +3837,7 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
       const v = walletDub.duckVideo || state.video;
       walletDub.duckVideo = null;
       if (v && walletDub.origMuted !== null) v.muted = walletDub.origMuted;
-      if (v && walletDub.origVolume !== null) v.volume = walletDub.origVolume;
+      if (v && walletDub.origVolume !== null) { SfyDubSync.ramp(v, walletDub.origVolume, 160); walletDub.lastOrig = walletDub.origVolume; }
       walletDub.origMuted = null;
       walletDub.origVolume = null;
       return;
@@ -3837,9 +3846,9 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
     if (!v) return;
     walletDub.duckVideo = v;
     if (walletDub.origMuted === null) walletDub.origMuted = !!v.muted;
-    if (walletDub.origVolume === null) walletDub.origVolume = Number.isFinite(v.volume) ? v.volume : 1;
+    if (walletDub.origVolume === null) walletDub.origVolume = (v.__sfyRampBusy && Number.isFinite(walletDub.lastOrig)) ? walletDub.lastOrig : (Number.isFinite(v.volume) ? v.volume : 1);
     v.muted = false;
-    v.volume = Math.min(walletDub.origVolume, Math.min(1, Math.max(0, Number(walletDub.duck) || 0)));
+    SfyDubSync.ramp(v, Math.min(walletDub.origVolume, Math.min(1, Math.max(0, Number(walletDub.duck) || 0))), 80);
   }
   // Browsers keep page audio suspended until the viewer touches the page: the first click or key press resumes it.
   function walletDubUnlockOnGesture() {
@@ -3850,7 +3859,7 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
   async function walletDubEnable() {
     if (walletDub.on) return;
     const { pd_settings = {} } = await browser.storage.local.get("pd_settings").catch(() => ({}));
-    walletDub.duck = Number.isFinite(Number(pd_settings.duckLevel)) ? Number(pd_settings.duckLevel) : 0.2;
+    walletDub.duck = Number.isFinite(Number(pd_settings.duckLevel)) ? Number(pd_settings.duckLevel) : 0.18;
     walletDub.on = true;
     walletDub.vid = null;
     walletDub.lastNow = null;

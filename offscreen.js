@@ -13,6 +13,8 @@ let settings = null;
 let dubbingEnabled = false;
 let playQueue = [];
 let playing = false;
+let playEndAt = 0;            // AudioContext time the last dub line ends (r27 guard)
+const chunkPlayed = new Map(); // chunkId -> dub seconds already played from it
 let duckTimer = null;
 
 let live = null;              // LiveTranslateClient when engine === "live"
@@ -430,7 +432,7 @@ function playLiveAudio(pcm, rate) {
       send({ type: "latency", seconds: Math.max(0, capturedSec - liveLastInputAt) });
     }
   }
-  if (dubbingEnabled) duck(settings?.duckLevel ?? 0.3);
+  if (dubbingEnabled) duck(settings?.duckLevel ?? 0.18);
 
   clearTimeout(liveQuietTimer);
   const quietIn = dubbingEnabled
@@ -507,26 +509,36 @@ function playNext() {
   buffer.copyToChannel(item.pcm, 0);
   const src = ctx.createBufferSource();
   src.buffer = buffer;
-  src.playbackRate.value = (item.playbackRate || 1.0) * (playQueue.length >= 2 ? 1.15 : 1.0);
-  src.connect(ttsGain);
-  duck(item.duckLevel ?? 0.3);
+  const base = (item.playbackRate || 1.0) * (playQueue.length >= 2 ? 1.15 : 1.0);
+  // r27: fit the line into what is left of its chunk window (1.0x to 1.32x, never below the user's speed),
+  // fade it in and out, and keep 120 ms of silence before it.
+  const total = Number(item.seconds) || 0;
+  const used = item.chunkId != null ? (chunkPlayed.get(item.chunkId) || 0) : 0;
+  const rate = total > 0 ? SfyDubSync.rate(buffer.duration, total - used, base) : base;
+  src.playbackRate.value = rate;
+  const secs = buffer.duration / rate;
+  if (item.chunkId != null) chunkPlayed.set(item.chunkId, used + secs);
+  const when = Math.max(ctx.currentTime, playEndAt + SfyDubSync.GUARD);
+  playEndAt = when + secs;
+  SfyDubSync.wire(ctx, src, ttsGain, when, secs);
+  duck(item.duckLevel ?? SfyDubSync.DUCK);
   src.onended = () => playNext();
-  src.start();
+  src.start(when);
 }
 
 function duck(level) {
   if (!originalGain || !ctx) return;
   clearTimeout(duckTimer);
   originalGain.gain.cancelScheduledValues(ctx.currentTime);
-  originalGain.gain.setTargetAtTime(level, ctx.currentTime, 0.12);
+  originalGain.gain.setTargetAtTime(level, ctx.currentTime, 0.04);
 }
 function unduck() {
   if (!originalGain || !ctx) return;
   duckTimer = setTimeout(() => {
     if (!originalGain || !ctx) return;
     originalGain.gain.cancelScheduledValues(ctx.currentTime);
-    originalGain.gain.setTargetAtTime(1.0, ctx.currentTime, 0.35);
-  }, 400);
+    originalGain.gain.setTargetAtTime(1.0, ctx.currentTime, 0.12);
+  }, 150);
 }
 
 // ---------- export ----------
