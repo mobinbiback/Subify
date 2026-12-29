@@ -24,7 +24,7 @@ Before opening an issue:
 
 ## Browser
 
-<!-- Example: Chrome 154 / Firefox 147 -->
+<!-- Example: Chrome 154 / Edge 154 / Brave / Opera / Firefox 147 -->
 
 ## Operating System
 

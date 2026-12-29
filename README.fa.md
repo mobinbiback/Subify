@@ -6,10 +6,10 @@
 
 <h1 align="center">سابیفای (Subify)</h1>
 
-<p align="center" dir="rtl">ترجمهٔ زیرنویس، دوبلهٔ ویدیو و یادگیری زبان با هوش مصنوعی<br>برای یوتیوب و وب، روی کروم، فایرفاکس و وب‌اپ</p>
+<p align="center" dir="rtl">ترجمهٔ زیرنویس، دوبلهٔ ویدیو و یادگیری زبان با هوش مصنوعی<br>برای یوتیوب و وب، روی کروم، اج، بریو، اوپرا، فایرفاکس و وب‌اپ</p>
 
 <p align="center">
-  <a href="https://chromewebstore.google.com/detail/subify-ai-subtitle-transl/lkddchadfmlncbjhekdjhhddahjafohg"><img alt="Chrome Web Store" src="https://img.shields.io/badge/Chrome-Web_Store-735bf2?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
+  <a href="https://chromewebstore.google.com/detail/subify-ai-subtitle-transl/lkddchadfmlncbjhekdjhhddahjafohg"><img alt="Chrome Web Store" src="https://img.shields.io/badge/Chrome_%7C_Edge_%7C_Brave_%7C_Opera-735bf2?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
   <a href="https://addons.mozilla.org/en-US/firefox/addon/subify-lite/"><img alt="Firefox Add-ons" src="https://img.shields.io/badge/Firefox-Add--ons-735bf2?style=for-the-badge&logo=firefoxbrowser&logoColor=white"></a>
   <a href="https://app.sub-ify.site/"><img alt="Web App" src="https://img.shields.io/badge/Web-App-735bf2?style=for-the-badge"></a>
   <a href="https://sub-ify.site/fa/"><img alt="وب‌سایت فارسی" src="https://img.shields.io/badge/Website-FA-735bf2?style=for-the-badge"></a>
@@ -38,9 +38,9 @@
 | 🧠 **ابزارهای مطالعه** | جزوه و آزمون هوشمند، صورت‌جلسه، استخراج ریلز و شورتس |
 | 🔑 **موتور به انتخاب تو** | Subify Server (کیف پول تومانی به‌اندازهٔ مصرف، بدون اشتراک اجباری) یا کلید شخصی: Gemini، OpenRouter، OpenAI و Custom API. استفاده از سهمیهٔ رایگان کلید شخصی به شرایط همان سرویس بستگی دارد. |
 
-## کروم، فایرفاکس یا وب‌اپ؟
+## نسخهٔ کرومیوم، فایرفاکس یا وب‌اپ؟
 
-| قابلیت | [کروم](https://chromewebstore.google.com/detail/subify-ai-subtitle-transl/lkddchadfmlncbjhekdjhhddahjafohg) | [فایرفاکس](https://addons.mozilla.org/en-US/firefox/addon/subify-lite/) (دسکتاپ و اندروید) | [وب‌اپ](https://app.sub-ify.site/) |
+| قابلیت | [کروم، اج، بریو، اوپرا](https://chromewebstore.google.com/detail/subify-ai-subtitle-transl/lkddchadfmlncbjhekdjhhddahjafohg) | [فایرفاکس](https://addons.mozilla.org/en-US/firefox/addon/subify-lite/) (دسکتاپ و اندروید) | [وب‌اپ](https://app.sub-ify.site/) |
 |---|:---:|:---:|:---:|
 | زیرنویس روی صفحهٔ ویدیو | ✅ | ✅ | — |
 | ترجمهٔ کل صفحه | ✅ | ✅ | — |
@@ -53,6 +53,8 @@
 ## شروع سریع
 
 1. از [Chrome Web Store](https://chromewebstore.google.com/detail/subify-ai-subtitle-transl/lkddchadfmlncbjhekdjhhddahjafohg) یا [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/subify-lite/) نصب کن، یا [وب‌اپ](https://app.sub-ify.site/) را باز کن.
+   - **کروم، بریو، اوپرا:** مستقیم از Chrome Web Store نصب می‌شود.
+   - **اج:** اول گزینهٔ «Allow extensions from other stores» را بزن.
 2. برای Subify Server وارد حساب شو، یا کلید API خودت را در تنظیمات بگذار.
 3. ویدیو را باز کن و ترجمه را روشن کن.
 
