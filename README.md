@@ -1,400 +1,91 @@
-<div align="center">
+<p align="center"><b>English</b> | <a href="README.fa.md">فارسی</a></p>
 
-<img src="assets/img/subify-logo-dark.png" width="180" alt="لوگوی Subify" />
+<p align="center">
+  <img src="assets/img/subify-logo-dark.png" width="440" alt="Subify (سابیفای) logo">
+</p>
 
-### **ببین، بفهم، یاد بگیر 🌍**
+<h1 align="center">Subify (سابیفای)</h1>
 
-**ترجمه با هوش مصنوعی، زیرنویس دوزبانه، دوبله و ابزارهای یادگیری زبان برای محتوای وب**
+<p align="center">
+  AI subtitle translation, video dubbing and language learning<br>
+  for YouTube and the web, on Chrome, Firefox and a Web App.
+</p>
 
-سابیفای کمک می‌کند محتوای چندزبانه را ترجمه کنی، بهتر بفهمی، کلمات جدید یاد بگیری و بدون ترک صفحه با محتوای زبان‌های دیگر کار کنی.
+<p align="center" dir="rtl">سابیفای؛ مترجم و دوبلور هوشمند زیرنویس ویدیو</p>
 
-[![🇬🇧 English](https://img.shields.io/badge/🇬🇧_English-8b7cff?style=for-the-badge)](README.En.md)
-[![🇮🇷 فارسی](https://img.shields.io/badge/🇮🇷_فارسی-25d8a0?style=for-the-badge)](README.md)
+<p align="center">
+  <a href="https://chromewebstore.google.com/detail/subify-ai-subtitle-transl/lkddchadfmlncbjhekdjhhddahjafohg"><img alt="Chrome Web Store" src="https://img.shields.io/badge/Chrome-Web_Store-735bf2?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
+  <a href="https://addons.mozilla.org/en-US/firefox/addon/subify-lite/"><img alt="Firefox Add-ons" src="https://img.shields.io/badge/Firefox-Add--ons-735bf2?style=for-the-badge&logo=firefoxbrowser&logoColor=white"></a>
+  <a href="https://app.sub-ify.site/"><img alt="Web App" src="https://img.shields.io/badge/Web-App-735bf2?style=for-the-badge"></a>
+  <a href="https://sub-ify.site/fa/"><img alt="وب‌سایت فارسی" src="https://img.shields.io/badge/Website-FA-735bf2?style=for-the-badge"></a>
+  <a href="https://sub-ify.site/"><img alt="Website EN" src="https://img.shields.io/badge/Website-EN-735bf2?style=for-the-badge"></a>
+</p>
 
-<br>
+<p align="center">
+  <img src="assets/img/subify-demo.gif" width="664" alt="Subify (سابیفای): Persian bilingual subtitles on a YouTube video">
+</p>
 
-[![Manifest V3](https://img.shields.io/badge/Manifest-V3-4cc2ff?style=flat-square)](#)
-[![License: MIT](https://img.shields.io/badge/license-MIT-25d8a0?style=flat-square)](LICENSE) [![License: AGPL--3.0](https://img.shields.io/badge/license-AGPL--3.0-8b7cff?style=flat-square)](LICENSE-AGPL)
-[![Validate Subify](https://github.com/mobinbiback/Subify/actions/workflows/validate.yml/badge.svg)](https://github.com/mobinbiback/Subify/actions/workflows/validate.yml)
+## Features
 
-<br>
+| | What you get |
+|---|---|
+| 🎬 **Live subtitle translation** | YouTube and web videos, bilingual view, bundled Persian fonts |
+| ⚙️ **Two engines** | **Subify Pro** and **Subify Lite**, with cinema-grade V5.2 quality |
+| 📄 **SRT / VTT translation** | Online in the Web App, with an automatic film glossary and checkpoint resume; the extension also loads a file onto a video and translates it |
+| 🎙️ **AI dubbing** | From subtitles; for videos without them, speech → text → translation → voice (on Firefox, only where the site allows audio capture) |
+| 📚 **Language learning** | Tap a word for its meaning in context and IPA, SRS flashcards, sentence grammar |
+| 🧠 **Study tools** | Study Pack & Quiz, meeting minutes, Reels/Shorts extraction |
+| 🔑 **Your choice of backend** | Subify Server (pay-as-you-go Toman wallet, no required subscription) or your own key: Gemini, OpenRouter, OpenAI, custom API |
 
-[🌐 وب‌سایت](https://sub-ify.site/) · [🟢 Chrome Web Store](https://chromewebstore.google.com/detail/subify-%D8%AA%D8%B1%D8%AC%D9%85%D9%87%D8%8C-%D8%AF%D9%88%D8%A8%D9%84%D9%87-%D9%88%D8%B2%DB%8C%D8%B1/lkddchadfmlncbjhekdjhhddahjafohg) · [🦊 Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/subify-lite/)
+## Chrome, Firefox or Web App?
+
+| | [Chrome](https://chromewebstore.google.com/detail/subify-ai-subtitle-transl/lkddchadfmlncbjhekdjhhddahjafohg) | [Firefox](https://addons.mozilla.org/en-US/firefox/addon/subify-lite/) (desktop & Android) | [Web App](https://app.sub-ify.site/) |
+|---|:---:|:---:|:---:|
+| Subtitles on the video page | ✅ | ✅ | — |
+| Full-page translation | ✅ | ✅ | — |
+| SRT / VTT file translation | ✅ | ✅ | ✅ |
+| Dubbing from subtitles | ✅ | ✅ | ✅ |
+| Dubbing without subtitles (speech-to-text) | ✅ | ✅ (site-dependent) | ✅ |
+
+The Firefox extension is listed as **Subify Lite** (the add-on name, not the engine).
+
+## Quick start
+
+1. Install from the [Chrome Web Store](https://chromewebstore.google.com/detail/subify-ai-subtitle-transl/lkddchadfmlncbjhekdjhhddahjafohg) or [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/subify-lite/), or open the [Web App](https://app.sub-ify.site/).
+2. Sign in to use Subify Server, or add your own API key in the settings.
+3. Open a video and turn translation on.
+
+## Privacy
+
+The extension sends nothing over the network until you accept the data notice. With your own key, AI requests go to the provider you chose; with Subify Server, they go through Subify. Anonymous usage stats are opt-in. Details: [PRIVACY.md](PRIVACY.md).
+
+<div dir="rtl">
+
+## سابیفای به فارسی
+
+**سابیفای** (سابی‌فای یا سابی فای) افزونهٔ مترجم زیرنویس یوتیوب با هوش مصنوعی است: زیرنویس دوزبانهٔ فارسی، دوبلهٔ ویدیو، ترجمهٔ فایل SRT و VTT و ابزارهای یادگیری زبان، روی کروم، فایرفاکس و وب‌اپ.
+
+[راهنمای کامل فارسی](README.fa.md) · [وب‌سایت سابیفای](https://sub-ify.site/fa/)
 
 </div>
 
----
+## Development
 
-## 🎥 سابیفای را در عمل ببین
-
-<p align="center">
-  <img src="assets/img/subify-demo.gif" alt="نمایش Subify" width="1000">
-</p>
-
-<p align="center">
-  <i>ترجمه، زیرنویس دوزبانه و ابزارهای یادگیری را مستقیماً کنار محتوایی که می‌بینی تجربه کن</i>
-</p>
-
----
-
-## 🌍 سابیفای چیه؟
-
-**سابیفای یک افزونه رایگان و متن‌باز برای ترجمه، درک و یادگیری از محتوای چندزبانه در وب است**
-
-با Subify می‌توانی محتوای ویدیویی و متنی را ترجمه کنی، زیرنویس دوزبانه داشته باشی، از قابلیت دوبله صوتی با هوش مصنوعی استفاده کنی، صفحات وب را ترجمه کنی و هنگام مواجهه با کلمات جدید، معنی آن‌ها را بررسی و برای یادگیری بعدی ذخیره کنی.
-
-هدف Subify فقط ترجمه کردن نیست.
-
-می‌خواهیم ترجمه را به چیزی نزدیک‌تر به تجربه واقعی یادگیری تبدیل کنیم:
-
-**ببین. بفهم. یاد بگیر.**
-
----
-
-## ✨ ویژگی‌ها
-
-### 🌐 ترجمه هم‌زمان
-
-محتوای گفتاری و زیرنویس را با استفاده از سرویس‌های هوش مصنوعی پشتیبانی‌شده ترجمه کن و ترجمه را هم‌زمان با محتوا دنبال کن.
-
-### ⚡ ترجمه پیش‌دستانه
-
-بخش‌های بعدی محتوا می‌توانند از قبل پردازش شوند تا ترجمه با تأخیر کمتری نسبت به پخش محتوا نمایش داده شود.
-
-### 🔤 زیرنویس دوزبانه
-
-متن اصلی و ترجمه را هم‌زمان ببین.
-
-این حالت برای کسانی که در حال یادگیری زبان هستند، امکان مقایسه مستقیم جمله اصلی و ترجمه را فراهم می‌کند.
-
-### 🎙️ دوبله با هوش مصنوعی
-
-محتوای ویدیویی را با صدای ترجمه‌شده دنبال کن و تنظیمات مربوط به تجربه دوبله را کنترل کن.
-
-از جمله:
-
-- بلندی صدای دوبله
-- کاهش صدای اصلی
-- سرعت پخش
-- انتخاب صدا
-
-### 📄 ترجمه کامل صفحه
-
-با قابلیت **Translate Page**، محتوای متنی صفحات وب را مستقیماً ترجمه کن.
-
-ترجمه دیگر فقط به زیرنویس ویدیو محدود نیست.
-
-### 📖 دیکشنری
-
-کلمات و اصطلاحات جدید را هنگام تماشا یا مطالعه بررسی کن.
-
-دیکشنری به تو کمک می‌کند معنی و اطلاعات مربوط به واژه را بدون خارج شدن از جریان محتوا بررسی کنی.
-
-### 🧠 یادگیری و مرور واژگان
-
-کلمات جدید را ذخیره کن و بعداً از طریق بخش **Learn** آن‌ها را مرور کن.
-
-سیستم یادگیری واژگان Subify اطلاعات مربوط به کلمات را به‌صورت محلی نگهداری می‌کند و امکان مرور آن‌ها را فراهم می‌کند.
-
-### 🎬 استوری بورد
-
-از ابزارهای مرتبط با زیرنویس و Storyboard برای بررسی و کار با محتوای ویدیویی استفاده کن.
-
-### 💾 خروجی زیرنویس
-
-زیرنویس‌ها و ترجمه‌ها را در فرمت‌های مختلف ذخیره کن:
-
-- SRT
-- VTT
-- TXT
-
-### 🎨 شخصی‌سازی زیرنویس
-
-ظاهر زیرنویس را مطابق سلیقه خودت تنظیم کن.
-
-سابیفای از تنظیمات مختلف نمایش و فونت‌های مناسب برای زبان‌های مختلف، از جمله فونت‌های فارسی، پشتیبانی می‌کند.
-
-### 🤖 سرویس‌های هوش مصنوعی
-
-سابیفای از معماری Provider-based استفاده می‌کند تا بتوانی سرویس مورد استفاده برای قابلیت‌های هوش مصنوعی را انتخاب و پیکربندی کنی.
-
-سرویس‌های فعلی شامل:
-
-- Google Gemini
-- OpenRouter
-- OpenAI
-
-### 🌍 محتوای چندزبانه
-
-سابیفای برای کار با محتوای زبان‌های مختلف طراحی شده و مسیرهای ترجمه و یادگیری آن به یک زبان خاص محدود نیست.
-
----
-
-## 🌐 پلتفرم‌های پشتیبانی‌شده
-
-سابیفای روی پلتفرم‌های مختلف آموزشی و محتوایی کار می‌کند و قابلیت‌های **زیرنویس و دوبله با هوش مصنوعی** را ارائه می‌دهد.
-
-پلتفرم‌های فعلی که سابیفای روی آن‌ها تست شده و **هم زیرنویس و هم دوبله** در آن‌ها کار می‌کند:
-
-- YouTube
-- Udemy
-- edX
-- Khan Academy
-- LinkedIn Learning
-- TED
-
----
-
-## 🎯 چرا سابیفای؟
-
-محتوای چندزبانه در اینترنت کم نیست.
-
-ویدیوهای آموزشی، دوره‌های آنلاین، سخنرانی‌ها، پادکست‌ها و صفحات وب زیادی وجود دارند که ممکن است به زبان موردنظر ما نباشند.
-
-مشکل همیشه پیدا کردن محتوا نیست.
-
-**گاهی مشکل، فهمیدن آن است.**
-
-سابیفای ابزارهای ترجمه، زیرنویس، دوبله، Dictionary و یادگیری واژگان را تا حد امکان نزدیک به خود محتوا قرار می‌دهد.
-
-به‌جای اینکه بین چند ابزار مختلف جابه‌جا شوی:
-
-**ببین، بفهم، یاد بگیر**
-
----
-
-## 📦 نصب
-
-سابیفای برای مرورگرهای Chromium و Firefox در دسترس است.
-
-### 🟢 گوگل کروم
-
-[![Get Subify for Chrome](https://img.shields.io/badge/Get%20Subify%20for-Chrome-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/subify-%D8%AA%D8%B1%D8%AC%D9%85%D9%87%D8%8C-%D8%AF%D9%88%D8%A8%D9%84%D9%87-%D9%88%D8%B2%DB%8C%D8%B1/lkddchadfmlncbjhekdjhhddahjafohg)
-
-### 🦊 فایرفاکس
-
-[![Get Subify for Firefox](https://img.shields.io/badge/Get%20Subify%20for-Firefox-FF7139?style=for-the-badge&logo=firefox-browser&logoColor=white)](https://addons.mozilla.org/en-US/firefox/addon/subify-lite/)
-
-### 🌐 وب‌سایت
-
-[![Visit Subify Website](https://img.shields.io/badge/Visit-Subify%20Website-8b7cff?style=for-the-badge)](https://sub-ify.site/)
-
-
-### 📥 دانلود نسخهٔ ۲.۹.۴۱
-
-فایل‌های نصب دستی برای Chrome و Firefox در [صفحهٔ ریلیز](https://github.com/mobinbiback/Subify/releases#release-v2.11.0) هستند.
-
----
-
-## 🚀 شروع سریع
-
-1. سابیفای را از فروشگاه مرورگر خود نصب کن.
-2. وارد تنظیمات افزونه شو.
-3. سرویس و کلید API موردنظر خودت را تنظیم کن.
-4. محتوای موردنظر را باز کن.
-5. قابلیت ترجمه را فعال کن.
-6. در صورت نیاز زیرنویس دوزبانه، دوبله، Dictionary یا ابزارهای یادگیری را استفاده کن.
-
----
-
-## 🧠 سرویس‌های هوش مصنوعی
-
-سابیفای از معماری مبتنی بر Provider استفاده می‌کند تا کاربر بتواند سرویس هوش مصنوعی موردنیاز خود را انتخاب و پیکربندی کند.
-
-| سرویس | کاربرد |
-|---|---|
-| Google Gemini | ترجمه و قابلیت‌های زنده هوش مصنوعی |
-| OpenRouter | ترجمه متنی با مدل‌های پشتیبانی‌شده |
-| OpenAI | ترجمه متنی با API اوپن‌ای‌آی |
-
-> **کلید API خودت را استفاده کن:** سابیفای برای استفاده با اعتبارنامه‌هایی که خود کاربر وارد می‌کند طراحی شده است.
-
----
-
-## 🔐 حریم خصوصی
-
-سابیفای با رویکرد **Local-first** طراحی شده است.
-
-- تنظیمات و اطلاعات پیکربندی افزونه تا حد امکان به‌صورت محلی در مرورگر نگهداری می‌شوند.
-- کلیدهای API واردشده توسط کاربر در تنظیمات افزونه نگهداری می‌شوند.
-- درخواست‌های مربوط به هوش مصنوعی با سرویس و اعتبارنامه‌ای که کاربر تنظیم کرده ارسال می‌شوند.
-- اطلاعات مربوط به یادگیری واژگان به‌صورت محلی در مرورگر ذخیره می‌شوند.
-
-سابیفای برای این طراحی شده که کاربر کنترل بیشتری روی سرویس‌ها و اعتبارنامه‌های مورد استفاده خود داشته باشد.
-
----
-
-## 🏗️ نحوه کار
-
-```text
-                    ┌──────────────────────┐
-                    │   Web / Video       │
-                    │      Content        │
-                    └──────────┬───────────┘
-                               │
-                               ▼
-                    ┌──────────────────────┐
-                    │   Content / Caption  │
-                    │      Processing      │
-                    └──────────┬───────────┘
-                               │
-                               ▼
-                    ┌──────────────────────┐
-                    │      AI Engine       │
-                    │ Gemini / OpenRouter  │
-                    │       / OpenAI       │
-                    └───────┬──────┬───────┘
-                            │      │
-               ┌────────────┘      └─────────────┐
-               ▼                                 ▼
-      ┌──────────────────┐             ┌──────────────────┐
-      │ Translation      │             │ AI Dubbing       │
-      │ & Subtitles      │             │                  │
-      └────────┬─────────┘             └────────┬─────────┘
-               │                                │
-               └──────────────┬─────────────────┘
-                              ▼
-                   ┌──────────────────────┐
-                   │ Dictionary / Learn   │
-                   │ Vocabulary Tools     │
-                   └──────────────────────┘
-```
-
----
-
-## 🛠️ ساختار پروژه
-
-```text
-Subify/
-├── manifest.json
-├── popup.html / popup.js
-├── options.html / options.js
-├── background.js
-├── content.css
-├── page-bridge.js / page-hook.js
-├── subtitle-overlay.js
-├── live-client.js
-├── capture-worklet.js
-├── offscreen.js / offscreen.html
-├── storyboard.js / storyboard.html
-├── learn.js / learn.html
-├── fonts/
-└── icons/
-```
-
-### بخش‌های اصلی
-
-| فایل | نقش |
-|---|---|
-| `subtitle-overlay.js` | نمایش و همگام‌سازی زیرنویس |
-| `live-client.js` | ارتباط با قابلیت‌های ترجمه زنده |
-| `background.js` | Service Worker افزونه |
-| `offscreen.js` | پردازش صوت موردنیاز برای قابلیت‌های صوتی |
-| `learn.js` | سیستم یادگیری و مرور واژگان |
-| `storyboard.js` | قابلیت‌های مربوط به Storyboard |
-
----
-
-## 🤝 مشارکت
-
-سابیفای یک پروژه متن‌باز است و از مشارکت توسعه‌دهندگان استقبال می‌کند.
+Vanilla JavaScript, no build step. The repo root is the Chrome extension (Manifest V3); [`firefox/`](firefox/) is the Firefox build.
 
 ```bash
 git clone https://github.com/mobinbiback/Subify.git
-cd Subify
 ```
 
-سپس می‌توانی پروژه را به‌عنوان یک **Unpacked Extension** در مرورگر بارگذاری و توسعه آن را شروع کنی.
+- **Chrome:** `chrome://extensions` → Developer mode → Load unpacked → repo root
+- **Firefox:** `about:debugging` → This Firefox → Load Temporary Add-on → `firefox/manifest.json`
 
-برای گزارش باگ، پیشنهاد قابلیت یا مشارکت در توسعه:
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Support](SUPPORT.md) · [Code of Conduct](.github/CODE_OF_CONDUCT.md) · [Changelog](CHANGELOG.md)
 
-- یک Issue باز کن
-- Pull Request ارسال کن
-- تغییرات خود را با توضیح واضح ارائه بده
+## License
 
-### روند پیشنهادی
+Dual-licensed under [MIT](LICENSE) or [AGPL-3.0](LICENSE-AGPL). [![Validate](https://github.com/mobinbiback/Subify/actions/workflows/validate.yml/badge.svg)](https://github.com/mobinbiback/Subify/actions/workflows/validate.yml)
 
-```bash
-git checkout -b feature/your-feature
-git add .
-git commit -m "Add your feature"
-git push origin feature/your-feature
-```
+## Official links
 
-سپس یک Pull Request در GitHub ایجاد کن.
-
-برای اطلاعات بیشتر:
-
-- [راهنمای مشارکت](CONTRIBUTING.md)
-- [سیاست امنیتی](SECURITY.md)
-- [راهنمای پشتیبانی](SUPPORT.md)
-- [Code of Conduct](.github/CODE_OF_CONDUCT.md)
-
----
-
-## 🗺️ نقشه راه
-
-سابیفای همچنان در حال توسعه است.
-
-مسیر توسعه پروژه شامل بهبود و گسترش مواردی مانند:
-
-- پشتیبانی از پلتفرم‌ها و منابع محتوایی بیشتر که هنوز به سابیفای اضافه نشده‌اند
-- بهبود کیفیت و سرعت ترجمه
-- پشتیبانی از مدل‌ها و Providerهای بیشتر
-- بهبود تجربه دوبله
-- قابلیت‌های بیشتر برای یادگیری زبان
-- بهبود Dictionary و Vocabulary
-- امکانات بیشتر برای کار با محتوای چندزبانه
-
----
-
-## ⭐ حمایت از پروژه
-
-سابیفای رایگان و متن‌باز است.
-
-اگر سابیفای برایت مفید بوده، می‌توانی با دادن یک **Star** به پروژه در GitHub از توسعه آن حمایت کنی.
-
-هر Star باعث می‌شود پروژه راحت‌تر توسط افراد بیشتری پیدا شود.
-
----
-
-## 📝 لایسنس
-
-سابیفای به‌صورت **دوگانه تحت MIT و GNU AGPL-3.0** ارائه می‌شود.
-
-شما می‌توانید کد Subify را تحت شرایط یکی از این دو مجوز استفاده، تغییر و توزیع کنید:
-
-- [MIT License](LICENSE)
-- [GNU Affero General Public License v3.0](LICENSE-AGPL)
-
-برای جزئیات کامل، متن هر دو مجوز را در فایل‌های بالا مطالعه کنید.
-
-### مشارکت و توسعه
-
-اگر قصد مشارکت در توسعه Subify را دارید، ابتدا این فایل‌ها را مطالعه کنید:
-
-- [راهنمای مشارکت](CONTRIBUTING.md)
-- [سیاست امنیتی](SECURITY.md)
-- [راهنمای پشتیبانی](SUPPORT.md)
-- [Code of Conduct](.github/CODE_OF_CONDUCT.md)
-
----
-
-## 🔗 لینک‌ها
-
-[🌐 وب‌سایت Subify](https://sub-ify.site/)
-
-[💻 ریپوی GitHub](https://github.com/mobinbiback/Subify)
-
-[🟢 Chrome Web Store](https://chromewebstore.google.com/detail/subify-%D8%AA%D8%B1%D8%AC%D9%85%D9%87%D8%8C-%D8%AF%D9%88%D8%A8%D9%84%D9%87-%D9%88%D8%B2%DB%8C%D8%B1/lkddchadfmlncbjhekdjhhddahjafohg)
-
-[🦊 Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/subify-lite/)
-
----
-
-<div align="center">
-
-**ساخته‌شده با 💜 برای همه کسانی که می‌خواهند بخش بیشتری از اینترنت را بفهمند**
-
-### **ببین، بفهم، یاد بگیر 🌍**
-</div>
+[Website (FA)](https://sub-ify.site/fa/) · [Website (EN)](https://sub-ify.site/) · [Web App](https://app.sub-ify.site/) · [Instagram](https://www.instagram.com/subify.ai/) · [Telegram](https://t.me/Subifyai_bot) · [X](https://x.com/mobinbiback)
