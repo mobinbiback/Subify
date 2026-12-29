@@ -1,0 +1,1900 @@
+/* ==========================================================================
+   Subify v4.2 — Neo-Brutalism (Dark & Light) + Kinetics Spring Physics
+   - Light Surface: Warm Paper #FFFDF5 + Pure White #FFFFFF + 3px #000 + Hard Offset Shadows
+   - Dark Surface:  Matte Ink #1F1F26 + Elevated Card #2C2C36 + 3px #000 + Hard Offset Shadows
+   - Max 4 Bright Sticker Fills (always #000 ink):
+       Sun #FFD23F · Lime #B8F35B · Bubblegum #FF6B9D · Sky #5B8CFF
+   - Consistent Friendly Radius: 10px (pills/switches 999px)
+   - Zero blur · Zero rgba shadows · Zero gradients · Zero glassmorphism
+   ========================================================================== */
+
+:root {
+  /* Dark Neo-Brutalism (default when data-theme != light) */
+  --nb-bg: #1F1F26;
+  --nb-card: #2C2C36;
+  --nb-input: #23232C;
+  --nb-ink: #FFFDF5;
+  --nb-muted-op: 0.74;
+  --nb-border: #000000;
+  --nb-sun: #FFD23F;
+  --nb-lime: #B8F35B;
+  --nb-pink: #FF6B9D;
+  --nb-sky: #5B8CFF;
+  --nb-r: 10px;
+  --nb-sh-sm: 3px 3px 0 0 #000000;
+  --nb-sh-md: 5px 5px 0 0 #000000;
+  --nb-sh-md-hover: 6px 6px 0 0 #000000;
+  --nb-sh-lg: 8px 8px 0 0 #000000;
+  /* Kinetics Spring Curves */
+  --kin-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --kin-acc: cubic-bezier(0.16, 1, 0.3, 1);
+  --kin-glide: cubic-bezier(0.65, 0, 0.35, 1);
+  --kin-toast: cubic-bezier(0.18, 1.25, 0.4, 1);
+  /* Sync legacy variables so no grey-blue leaks through */
+  --bg: #1F1F26;
+  --canvas: #1F1F26;
+  --surface: #2C2C36;
+  --surface2: #23232C;
+  --card: #2C2C36;
+  --panel: #2C2C36;
+  --ink: #FFFDF5;
+  --muted: #D5D3CB;
+  --line: #000000;
+  --border: #000000;
+  --accent: #FFD23F;
+  --accent-ink: #000000;
+}
+
+:root[data-theme="light"],
+[data-theme="light"] {
+  /* Light Neo-Brutalism (Warm Off-White Paper) */
+  --nb-bg: #FFFDF5;
+  --nb-card: #FFFFFF;
+  --nb-input: #FFFFFF;
+  --nb-ink: #000000;
+  --nb-muted-op: 0.72;
+  --bg: #FFFDF5 !important;
+  --canvas: #FFFDF5 !important;
+  --surface: #FFFFFF !important;
+  --surface2: #FFFDF5 !important;
+  --card: #FFFFFF !important;
+  --card-glass: #FFFFFF !important;
+  --panel: #FFFFFF !important;
+  --ink: #000000 !important;
+  --ink-2: #000000 !important;
+  --muted: #333333 !important;
+  --line: #000000 !important;
+  --border: #000000 !important;
+  --card-line: #000000 !important;
+}
+
+/* Accessible Sky Focus Ring on EVERY Interactive Element */
+:is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--nb-sky) !important;
+  outline-offset: 3px !important;
+}
+
+/* ==========================================================================
+   CUSTOM & NATIVE DROPDOWNS (.sel-picker + .sel-menu + .lang-menu + <select>)
+   Fixed sizing, crisp Neo-Brutalist borders, Kinetics Spring Open
+   ========================================================================== */
+.sel-picker {
+  display: block !important;
+  position: relative !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+.sel-picker .lang-trigger,
+.sel-picker .sel-trigger,
+select {
+  width: 100% !important;
+  min-height: 36px !important;
+  height: 36px !important;
+  padding: 0 10px !important;
+  border: 3px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  background: var(--nb-input) !important;
+  color: var(--nb-ink) !important;
+  font: 700 12px/1.2 "VazirUI", "Inter", sans-serif !important;
+  box-shadow: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  cursor: pointer !important;
+  transition: transform 80ms var(--kin-pop), box-shadow 80ms ease !important;
+}
+.sel-picker .lang-trigger:hover,
+select:hover {
+  transform: translate(-1px, -1px) !important;
+  box-shadow: var(--nb-sh-sm) !important;
+}
+.sel-picker .lang-trigger:focus,
+.sel-picker .lang-trigger[aria-expanded="true"],
+select:focus {
+  box-shadow: var(--nb-sh-md) !important;
+}
+.sel-label {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  text-align: start !important;
+  color: var(--nb-ink) !important;
+}
+.lang-trigger-chev svg {
+  width: 14px !important;
+  height: 14px !important;
+  transition: transform 280ms var(--kin-pop) !important;
+}
+.lang-trigger[aria-expanded="true"] .lang-trigger-chev svg {
+  transform: rotate(180deg) !important;
+}
+
+/* Open Dropdown Menu (Kinetics Spring Pop + Hard Offset Shadow) */
+.sel-menu,
+.lang-menu {
+  background: var(--nb-card) !important;
+  color: var(--nb-ink) !important;
+  border: 3px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  box-shadow: var(--nb-sh-md) !important;
+  padding: 5px !important;
+  z-index: 99999 !important;
+}
+.sel-menu.sel-open,
+.lang-menu.open {
+  animation: sfyNbDropIn 220ms var(--kin-pop) both !important;
+}
+@keyframes sfyNbDropIn {
+  from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.sel-menu .lang-opt,
+.lang-menu .lang-opt {
+  width: 100% !important;
+  min-height: 34px !important;
+  padding: 6px 9px !important;
+  border: 2px solid transparent !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  color: var(--nb-ink) !important;
+  font: 700 12px/1.3 "VazirUI", "Inter", sans-serif !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  cursor: pointer !important;
+  text-align: start !important;
+}
+.sel-menu .lang-opt:hover,
+.lang-menu .lang-opt:hover {
+  background: var(--nb-lime) !important;
+  color: #000000 !important;
+  border-color: #000000 !important;
+}
+.sel-menu .lang-opt[aria-checked="true"],
+.lang-menu .lang-opt[aria-checked="true"] {
+  background: var(--nb-sun) !important;
+  color: #000000 !important;
+  border-color: #000000 !important;
+  box-shadow: 2px 2px 0 0 #000000 !important;
+}
+.sel-menu .lang-opt .lang-opt-code,
+.lang-menu .lang-opt .lang-opt-code {
+  color: inherit !important;
+  opacity: 0.75 !important;
+}
+
+/* Language globe trigger inside headers (compact neo-brutalist chip) */
+.header-controls .lang-picker .lang-trigger,
+.app-head .lang-picker .lang-trigger {
+  width: auto !important;
+  min-height: 32px !important;
+  height: 32px !important;
+  padding: 0 8px !important;
+  border: 2px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  background: var(--nb-card) !important;
+  color: var(--nb-ink) !important;
+  box-shadow: var(--nb-sh-sm) !important;
+  font-size: 11px !important;
+}
+.header-controls .lang-picker .lang-trigger:active,
+.app-head .lang-picker .lang-trigger:active {
+  transform: translate(3px, 3px) !important;
+  box-shadow: 0 0 0 0 #000000 !important;
+}
+
+/* ==========================================================================
+   POPUP ONLY (STRICTLY SCOPED TO html.sfy-popup-root / body.sfy-popup-v3!)
+   NEVER AFFECTS options.html OR ANY INTERNAL PAGE!
+   ========================================================================== */
+html.sfy-popup-root,
+body.sfy-popup-v3 {
+  width: 368px !important;
+  min-width: 368px !important;
+  max-width: 368px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: var(--nb-bg) !important;
+  background-image: none !important;
+  color: var(--nb-ink) !important;
+  font-family: "VazirUI", "Inter", system-ui, sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 1.5 !important;
+}
+body.sfy-popup-v3 .shell {
+  width: 368px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  background: var(--nb-bg) !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+/* Popup Top Bar (52px) — Thick 3px Bottom Rule */
+body.sfy-popup-v3 .app-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  min-height: 52px !important;
+  padding: 8px 12px !important;
+  background: var(--nb-card) !important;
+  border-bottom: 3px solid #000000 !important;
+  box-shadow: none !important;
+}
+.sfy-head-account {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+.sfy-head-logo {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 8px !important;
+  border: 2px solid #000000 !important;
+  box-shadow: 2px 2px 0 0 #000000 !important;
+  flex: none !important;
+  display: block !important;
+}
+/* Wallet Pill — Lime Sticker, Full Balance Visible (Never Clipped!) */
+body.sfy-popup-v3 .wallet-capsule {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  height: 30px !important;
+  padding: 0 9px !important;
+  border-radius: 999px !important;
+  background: var(--nb-lime) !important;
+  border: 2px solid #000000 !important;
+  box-shadow: var(--nb-sh-sm) !important;
+  color: #000000 !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  font-variant-numeric: tabular-nums !important;
+  text-decoration: none !important;
+  white-space: nowrap !important;
+  flex: none !important;
+  transition: transform 80ms var(--kin-pop), box-shadow 80ms ease !important;
+}
+body.sfy-popup-v3 .wallet-capsule:hover {
+  transform: translate(-1px, -1px) !important;
+  box-shadow: 4px 4px 0 0 #000000 !important;
+}
+body.sfy-popup-v3 .wallet-capsule:active {
+  transform: translate(3px, 3px) !important;
+  box-shadow: 0 0 0 0 #000000 !important;
+}
+body.sfy-popup-v3 .wallet-capsule-out {
+  background: var(--nb-sun) !important;
+}
+body.sfy-popup-v3 .wallet-capsule .wc-dot,
+body.sfy-popup-v3 .wallet-capsule .wc-label,
+body.sfy-popup-v3 .wallet-capsule .wc-unit {
+  display: none !important;
+}
+body.sfy-popup-v3 .wallet-capsule .wc-charge {
+  width: 18px !important;
+  height: 18px !important;
+  border-radius: 999px !important;
+  border: 2px solid #000000 !important;
+  background: #FFFFFF !important;
+  color: #000000 !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+}
+.sfy-head-right {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex: none !important;
+}
+.sfy-simple-toggle {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  height: 30px !important;
+  padding: 0 8px !important;
+  border-radius: 8px !important;
+  border: 2px solid #000000 !important;
+  background: var(--nb-bg) !important;
+  color: var(--nb-ink) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+}
+body.sfy-popup-v3 .icon-btn {
+  width: 30px !important;
+  height: 30px !important;
+  padding: 0 !important;
+  border: 2px solid #000000 !important;
+  border-radius: 8px !important;
+  background: var(--nb-bg) !important;
+  color: var(--nb-ink) !important;
+  box-shadow: var(--nb-sh-sm) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: transform 80ms var(--kin-pop), box-shadow 80ms ease !important;
+}
+body.sfy-popup-v3 .icon-btn:hover {
+  transform: translate(-1px, -1px) !important;
+  box-shadow: 4px 4px 0 0 #000000 !important;
+}
+body.sfy-popup-v3 .icon-btn:active {
+  transform: translate(3px, 3px) !important;
+  box-shadow: 0 0 0 0 #000000 !important;
+}
+body.sfy-popup-v3 .icon-btn svg {
+  width: 15px !important;
+  height: 15px !important;
+}
+
+/* Popup Stage */
+body.sfy-popup-v3 main.wrap.stage {
+  padding: 12px !important;
+  margin: 0 !important;
+  overflow-y: auto !important;
+  max-height: 500px !important;
+}
+body.sfy-popup-v3 .tab-panel {
+  display: none !important;
+}
+body.sfy-popup-v3 .tab-panel.active {
+  display: grid !important;
+  gap: 11px !important;
+  animation: sfyNbViewPop 220ms var(--kin-acc) both !important;
+}
+@keyframes sfyNbViewPop {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Row 1: Neo-Brutalist Language Pair */
+.sfy-lang-pair {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr) !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+.sfy-lang-arrow {
+  width: 24px !important;
+  height: 24px !important;
+  margin: 0 auto !important;
+  border-radius: 999px !important;
+  border: 2px solid #000000 !important;
+  background: var(--nb-sun) !important;
+  color: #000000 !important;
+  font-size: 13px !important;
+  font-weight: 900 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+/* Row 2: Neo-Brutalist Settings Block (3px Border + 5px Hard Offset Shadow) */
+.sfy-flat-list {
+  background: var(--nb-card) !important;
+  border: 3px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  box-shadow: var(--nb-sh-md) !important;
+  overflow: visible !important;
+}
+.sfy-flat-row {
+  display: grid !important;
+  grid-template-columns: 76px minmax(0, 1fr) !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 7px 10px !important;
+  border-bottom: 2px solid #000000 !important;
+}
+.sfy-flat-row:last-child { border-bottom: 0 !important; }
+.sfy-flat-label {
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  color: var(--nb-ink) !important;
+  white-space: nowrap !important;
+}
+.sfy-flat-row .sel-picker .lang-trigger,
+.sfy-flat-row select {
+  height: 32px !important;
+  min-height: 32px !important;
+  border-width: 2px !important;
+  font-size: 11.5px !important;
+}
+.sfy-dub-row-right {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 8px !important;
+}
+.sfy-link-subtle {
+  height: 28px !important;
+  padding: 0 9px !important;
+  border: 2px solid #000000 !important;
+  border-radius: 7px !important;
+  background: var(--nb-pink) !important;
+  color: #000000 !important;
+  font: 800 11px/1 "VazirUI", sans-serif !important;
+  box-shadow: 2px 2px 0 0 #000000 !important;
+  cursor: pointer !important;
+  transition: transform 80ms var(--kin-pop), box-shadow 80ms ease !important;
+}
+.sfy-link-subtle:hover {
+  transform: translate(-1px, -1px) !important;
+  box-shadow: 3px 3px 0 0 #000000 !important;
+}
+.sfy-link-subtle:active {
+  transform: translate(2px, 2px) !important;
+  box-shadow: 0 0 0 0 #000000 !important;
+}
+
+/* Neo-Brutalist Tactile Switch (2px Black Border, Lime Fill When On, Spring Knob) */
+body.sfy-popup-v3 input.switch {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  width: 38px !important;
+  height: 22px !important;
+  border-radius: 999px !important;
+  background: var(--nb-bg) !important;
+  border: 2px solid #000000 !important;
+  position: relative !important;
+  cursor: pointer !important;
+  flex: none !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+  transition: background 120ms ease, box-shadow 120ms ease !important;
+}
+body.sfy-popup-v3 input.switch::before { display: none !important; }
+body.sfy-popup-v3 input.switch::after {
+  content: "" !important;
+  position: absolute !important;
+  top: 2px !important;
+  left: 2px !important;
+  width: 14px !important;
+  height: 14px !important;
+  border-radius: 50% !important;
+  background: #FFFFFF !important;
+  border: 2px solid #000000 !important;
+  box-sizing: border-box !important;
+  box-shadow: none !important;
+  transition: transform 240ms var(--kin-pop) !important;
+}
+body.sfy-popup-v3 input.switch:checked {
+  background: var(--nb-lime) !important;
+  box-shadow: 2px 2px 0 0 #000000 !important;
+}
+body.sfy-popup-v3 input.switch:checked::after {
+  transform: translateX(16px) !important;
+}
+
+/* Row 3: Primary Neo-Brutalist CTA (Sun #FFD23F + Black Ink + 3px Border + 5px Hard Shadow) */
+.sfy-cta-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+.sfy-primary-cta {
+  flex: 1 1 auto !important;
+  height: 44px !important;
+  border: 3px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  background: var(--nb-sun) !important;
+  color: #000000 !important;
+  font: 800 13.5px/1 "VazirUI", "Inter", sans-serif !important;
+  box-shadow: var(--nb-sh-md) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  cursor: pointer !important;
+  transition: transform 80ms var(--kin-pop), box-shadow 80ms ease !important;
+}
+.sfy-primary-cta:hover {
+  transform: translate(-1px, -1px) !important;
+  box-shadow: var(--nb-sh-md-hover) !important;
+}
+.sfy-primary-cta:active {
+  transform: translate(5px, 5px) !important;
+  box-shadow: 0 0 0 0 #000000 !important;
+}
+.sfy-primary-cta.is-off {
+  background: var(--nb-card) !important;
+  color: var(--nb-ink) !important;
+}
+.sfy-cta-side-btn {
+  width: 44px !important;
+  height: 44px !important;
+  flex: none !important;
+  border: 3px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  background: var(--nb-card) !important;
+  color: var(--nb-ink) !important;
+  box-shadow: var(--nb-sh-md) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: transform 80ms var(--kin-pop), box-shadow 80ms ease !important;
+}
+.sfy-cta-side-btn:hover {
+  transform: translate(-1px, -1px) !important;
+  box-shadow: var(--nb-sh-md-hover) !important;
+}
+.sfy-cta-side-btn:active {
+  transform: translate(5px, 5px) !important;
+  box-shadow: 0 0 0 0 #000000 !important;
+}
+.sfy-cta-side-btn.is-on {
+  background: var(--nb-lime) !important;
+  color: #000000 !important;
+}
+.sfy-cta-side-btn svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+/* Row 4: 2x2 Neo-Brutalist Secondary Action Buttons (Sinks on Press!) */
+.sfy-grid-2x2 {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+.sfy-grid-btn {
+  height: 40px !important;
+  padding: 0 10px !important;
+  border: 3px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  background: var(--nb-card) !important;
+  color: var(--nb-ink) !important;
+  font: 700 12px/1 "VazirUI", "Inter", sans-serif !important;
+  box-shadow: var(--nb-sh-sm) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  cursor: pointer !important;
+  transition: transform 80ms var(--kin-pop), box-shadow 80ms ease !important;
+}
+.sfy-grid-btn:hover {
+  transform: translate(-1px, -1px) !important;
+  box-shadow: 4px 4px 0 0 #000000 !important;
+}
+.sfy-grid-btn:active {
+  transform: translate(3px, 3px) !important;
+  box-shadow: 0 0 0 0 #000000 !important;
+}
+.sfy-grid-btn svg {
+  width: 15px !important;
+  height: 15px !important;
+  flex: none !important;
+}
+
+/* Popup Footer (38px, 3px Top Black Rule + Tilted Version Sticker!) */
+.sfy-popup-footer {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  height: 40px !important;
+  padding: 0 12px !important;
+  border-top: 3px solid #000000 !important;
+  background: var(--nb-card) !important;
+  font-size: 11.5px !important;
+}
+.sfy-foot-btn {
+  border: 2px solid transparent !important;
+  background: transparent !important;
+  color: var(--nb-ink) !important;
+  font: 700 11.5px/1 "VazirUI", sans-serif !important;
+  padding: 4px 7px !important;
+  border-radius: 7px !important;
+  cursor: pointer !important;
+}
+.sfy-foot-btn:hover {
+  background: var(--nb-sun) !important;
+  color: #000000 !important;
+  border-color: #000000 !important;
+}
+.sfy-foot-ver {
+  display: inline-block !important;
+  padding: 2px 8px !important;
+  border-radius: 999px !important;
+  border: 2px solid #000000 !important;
+  background: var(--nb-pink) !important;
+  color: #000000 !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  transform: rotate(-3deg) !important;
+  box-shadow: 2px 2px 0 0 #000000 !important;
+}
+
+/* Sub-views (Simple Mode, Dubbing Controls, Style, More) */
+.sfy-subhead {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding-bottom: 8px !important;
+  border-bottom: 3px solid #000000 !important;
+}
+.sfy-subhead strong {
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  color: var(--nb-ink) !important;
+}
+.sfy-subclose {
+  width: 28px !important;
+  height: 28px !important;
+  border: 2px solid #000000 !important;
+  border-radius: 8px !important;
+  background: var(--nb-pink) !important;
+  color: #000000 !important;
+  font-size: 14px !important;
+  font-weight: 900 !important;
+  box-shadow: 2px 2px 0 0 #000000 !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.sfy-subclose:active {
+  transform: translate(2px, 2px) !important;
+  box-shadow: 0 0 0 0 #000000 !important;
+}
+.sfy-vox-section { display: grid !important; gap: 10px !important; }
+.sfy-vox-label {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  color: var(--nb-ink) !important;
+}
+body.sfy-popup-v3 input[type="range"] {
+  accent-color: var(--nb-sun) !important;
+  width: 100% !important;
+  cursor: pointer !important;
+}
+.sfy-stt-btn {
+  height: 40px !important;
+  border: 3px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  background: var(--nb-lime) !important;
+  color: #000000 !important;
+  font: 800 12px/1 "VazirUI", sans-serif !important;
+  box-shadow: var(--nb-sh-md) !important;
+  cursor: pointer !important;
+  width: 100% !important;
+  transition: transform 80ms var(--kin-pop), box-shadow 80ms ease !important;
+}
+.sfy-stt-btn:active {
+  transform: translate(5px, 5px) !important;
+  box-shadow: 0 0 0 0 #000000 !important;
+}
+.sfy-simple-check-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 9px 11px !important;
+  border-radius: 9px !important;
+  border: 2px solid #000000 !important;
+  background: var(--nb-card) !important;
+  cursor: pointer !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: var(--nb-ink) !important;
+}
+.sfy-simple-check-row input[type="checkbox"] {
+  width: 17px !important;
+  height: 17px !important;
+  accent-color: #000000 !important;
+}
+.sfy-simple-note {
+  padding: 6px 10px !important;
+  border: 2px solid #000000 !important;
+  border-radius: 8px !important;
+  background: var(--nb-lime) !important;
+  color: #000000 !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  margin: 0 !important;
+}
+
+/* Popup Style / More Cards & Accordions (Kinetics Accordion Spring) */
+body.sfy-popup-v3 .card,
+body.sfy-popup-v3 details.fold {
+  background: var(--nb-card) !important;
+  border: 3px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  box-shadow: var(--nb-sh-sm) !important;
+}
+body.sfy-popup-v3 details.fold[open] > .fold-body {
+  animation: sfyNbViewPop 240ms var(--kin-acc) both !important;
+}
+body.sfy-popup-v3 input[type="text"],
+body.sfy-popup-v3 input[type="password"] {
+  border: 3px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  background: var(--nb-input) !important;
+  color: var(--nb-ink) !important;
+  box-shadow: none !important;
+}
+body.sfy-popup-v3 input[type="text"]:focus,
+body.sfy-popup-v3 input[type="password"]:focus {
+  box-shadow: var(--nb-sh-md) !important;
+}
+body.sfy-popup-v3 .status {
+  padding: 7px 10px !important;
+  border: 2px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  background: var(--nb-pink) !important;
+  color: #000000 !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  margin: 0 !important;
+}
+/* Kinetics Toast Overshoot */
+body.sfy-popup-v3 .toast {
+  background: var(--nb-sun) !important;
+  color: #000000 !important;
+  border: 3px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  padding: 8px 14px !important;
+  box-shadow: var(--nb-sh-md) !important;
+  transform: translate(-50%, 140%) scale(0.9) !important;
+  opacity: 0 !important;
+  transition: transform 480ms var(--kin-toast), opacity 220ms ease !important;
+}
+body.sfy-popup-v3 .toast.show {
+  transform: translate(-50%, 0) scale(1) !important;
+  opacity: 1 !important;
+}
+
+/* Keep streakLine permanently tucked out of compact popup */
+body.sfy-popup-v3 #streakLine {
+  display: none !important;
+}
+
+/* ==========================================================================
+   FULL-WIDTH INTERNAL PAGES: options.html + ALL 7 LEARNING PAGES
+   (1200px max-width, 3px black rules, colored stat cards, zero squishing!)
+   ========================================================================== */
+html:not(.sfy-popup-root) {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+body.sfy-options-v3,
+body.sfy-ai-v3 {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  margin: 0 !important;
+  background: var(--nb-bg) !important;
+  background-image: none !important;
+  color: var(--nb-ink) !important;
+  font-family: "VazirUI", "Inter", system-ui, sans-serif !important;
+  font-size: 14.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.7 !important;
+}
+body.sfy-options-v3 .wrap {
+  max-width: 1200px !important;
+  width: 100% !important;
+  margin: 0 auto !important;
+  padding: 24px 28px 64px !important;
+}
+body.sfy-options-v3 header {
+  padding-bottom: 18px !important;
+  border-bottom: 3px solid #000000 !important;
+  margin-bottom: 24px !important;
+}
+body.sfy-options-v3 header h1,
+body.sfy-ai-v3 h1 {
+  font-family: "VazirUI", "Inter", sans-serif !important;
+  font-size: 28px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--nb-ink) !important;
+}
+body.sfy-options-v3 .badge {
+  background: var(--nb-sun) !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+  border-radius: 999px !important;
+  box-shadow: var(--nb-sh-sm) !important;
+  font-weight: 800 !important;
+  transform: rotate(-2deg) !important;
+}
+body.sfy-options-v3 .theme-btn,
+body.sfy-ai-v3 .theme-btn {
+  border: 3px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  background: var(--nb-card) !important;
+  color: var(--nb-ink) !important;
+  box-shadow: var(--nb-sh-sm) !important;
+  transition: transform 80ms var(--kin-pop), box-shadow 80ms ease !important;
+}
+body.sfy-options-v3 .theme-btn:active,
+body.sfy-ai-v3 .theme-btn:active {
+  transform: translate(3px, 3px) !important;
+  box-shadow: 0 0 0 0 #000000 !important;
+}
+
+/* Dashboard Layout: Bold Sidebar Separated by 3px Black Rule */
+body.sfy-options-v3 .dash-layout {
+  display: grid !important;
+  grid-template-columns: 230px minmax(0, 1fr) !important;
+  gap: 28px !important;
+  align-items: start !important;
+}
+@media (max-width: 820px) {
+  body.sfy-options-v3 .dash-layout {
+    grid-template-columns: 1fr !important;
+  }
+}
+body.sfy-options-v3 .dash-nav {
+  background: var(--nb-card) !important;
+  border: 3px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  box-shadow: var(--nb-sh-md) !important;
+  padding: 10px !important;
+  gap: 6px !important;
+}
+body.sfy-options-v3 .dash-nav a {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  min-height: 42px !important;
+  padding: 0 12px !important;
+  border-radius: var(--nb-r) !important;
+  border: 2px solid transparent !important;
+  color: var(--nb-ink) !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
+  transition: transform 80ms var(--kin-pop), background 80ms ease, box-shadow 80ms ease !important;
+}
+body.sfy-options-v3 .dash-nav a:hover {
+  background: var(--nb-lime) !important;
+  color: #000000 !important;
+  border-color: #000000 !important;
+  box-shadow: var(--nb-sh-sm) !important;
+}
+body.sfy-options-v3 .dash-nav a.is-active {
+  background: var(--nb-sun) !important;
+  color: #000000 !important;
+  border: 3px solid #000000 !important;
+  box-shadow: var(--nb-sh-sm) !important;
+}
+
+/* Neo-Brutalist Cards, Bento & Bright Stat Cards */
+body.sfy-options-v3 .card,
+body.sfy-options-v3 .bento-card,
+body.sfy-ai-v3 .ai-card,
+body.sfy-ai-v3 .card,
+body.sfy-ai-v3 .wcard {
+  background: var(--nb-card) !important;
+  border: 3px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  box-shadow: var(--nb-sh-md) !important;
+  padding: 20px 22px !important;
+}
+body.sfy-options-v3 .member-hero {
+  background: var(--nb-card) !important;
+  border: 4px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  box-shadow: var(--nb-sh-lg) !important;
+  padding: 22px 24px !important;
+}
+body.sfy-options-v3 .mh-status.on {
+  background: var(--nb-lime) !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+  font-weight: 800 !important;
+}
+body.sfy-options-v3 .mh-cta {
+  background: var(--nb-sun) !important;
+  color: #000000 !important;
+  border: 3px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  box-shadow: var(--nb-sh-md) !important;
+  font-weight: 800 !important;
+  transition: transform 80ms var(--kin-pop), box-shadow 80ms ease !important;
+}
+body.sfy-options-v3 .mh-cta:hover {
+  transform: translate(-1px, -1px) !important;
+  box-shadow: var(--nb-sh-md-hover) !important;
+}
+body.sfy-options-v3 .mh-cta:active {
+  transform: translate(5px, 5px) !important;
+  box-shadow: 0 0 0 0 #000000 !important;
+}
+
+/* Bright Colored KPI Stat Cards in a Row (All Black Text!) */
+body.sfy-options-v3 .kpi-grid {
+  gap: 16px !important;
+}
+body.sfy-options-v3 .kpi-grid .kpi {
+  color: #000000 !important;
+  border: 3px solid #000000 !important;
+  box-shadow: var(--nb-sh-md) !important;
+}
+body.sfy-options-v3 .kpi-grid .kpi .kpi-label,
+body.sfy-options-v3 .kpi-grid .kpi b,
+body.sfy-options-v3 .kpi-grid .kpi small {
+  color: #000000 !important;
+}
+body.sfy-options-v3 .kpi-grid .kpi:nth-child(1) { background: var(--nb-sun) !important; }
+body.sfy-options-v3 .kpi-grid .kpi:nth-child(2) { background: var(--nb-lime) !important; }
+body.sfy-options-v3 .kpi-grid .kpi:nth-child(3) { background: var(--nb-pink) !important; }
+body.sfy-options-v3 .kpi-grid .kpi:nth-child(4) { background: var(--nb-sky) !important; }
+
+/* Engine & Model Choice Cards */
+body.sfy-options-v3 .engine-card {
+  background: var(--nb-bg) !important;
+  color: var(--nb-ink) !important;
+  border: 3px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  box-shadow: var(--nb-sh-sm) !important;
+  padding: 14px 16px !important;
+  transition: transform 80ms var(--kin-pop), box-shadow 80ms ease !important;
+}
+body.sfy-options-v3 .engine-card:hover {
+  transform: translate(-1px, -1px) !important;
+  box-shadow: 4px 4px 0 0 #000000 !important;
+}
+body.sfy-options-v3 .engine-card:active {
+  transform: translate(3px, 3px) !important;
+  box-shadow: 0 0 0 0 #000000 !important;
+}
+body.sfy-options-v3 .engine-card.is-on {
+  background: var(--nb-sun) !important;
+  color: #000000 !important;
+  box-shadow: var(--nb-sh-md) !important;
+}
+body.sfy-options-v3 .engine-card.is-on b,
+body.sfy-options-v3 .engine-card.is-on small {
+  color: #000000 !important;
+}
+body.sfy-options-v3 .engine-card .bento-pill {
+  background: var(--nb-lime) !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+  border-radius: 999px !important;
+  font-weight: 800 !important;
+}
+
+/* Inputs, Textareas, Buttons & Kinetics Accordions on Options + Learning Pages */
+body.sfy-options-v3 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+body.sfy-options-v3 textarea,
+body.sfy-ai-v3 .ai-input,
+body.sfy-ai-v3 .ai-textarea,
+body.sfy-ai-v3 input[type="search"] {
+  border: 3px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  background: var(--nb-input) !important;
+  color: var(--nb-ink) !important;
+  box-shadow: none !important;
+  min-height: 42px !important;
+  transition: box-shadow 100ms ease !important;
+}
+body.sfy-options-v3 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+body.sfy-options-v3 textarea:focus,
+body.sfy-ai-v3 .ai-input:focus,
+body.sfy-ai-v3 .ai-textarea:focus,
+body.sfy-ai-v3 input[type="search"]:focus {
+  box-shadow: var(--nb-sh-md) !important;
+}
+body.sfy-options-v3 button:not(.engine-card):not(.theme-btn):not(.lang-trigger):not(.lang-opt),
+body.sfy-ai-v3 .ai-btn,
+body.sfy-ai-v3 button:not(.theme-btn):not(.lang-trigger):not(.lang-opt) {
+  border: 3px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  background: var(--nb-card) !important;
+  color: var(--nb-ink) !important;
+  box-shadow: var(--nb-sh-sm) !important;
+  font-weight: 700 !important;
+  transition: transform 80ms var(--kin-pop), box-shadow 80ms ease !important;
+}
+body.sfy-options-v3 button:not(.engine-card):not(.theme-btn):not(.lang-trigger):not(.lang-opt):hover,
+body.sfy-ai-v3 .ai-btn:hover {
+  transform: translate(-1px, -1px) !important;
+  box-shadow: 4px 4px 0 0 #000000 !important;
+}
+body.sfy-options-v3 button:not(.engine-card):not(.theme-btn):not(.lang-trigger):not(.lang-opt):active,
+body.sfy-ai-v3 .ai-btn:active {
+  transform: translate(3px, 3px) !important;
+  box-shadow: 0 0 0 0 #000000 !important;
+}
+body.sfy-options-v3 .primary,
+body.sfy-options-v3 .actions .primary,
+body.sfy-ai-v3 .ai-btn--primary,
+body.sfy-ai-v3 .primary {
+  background: var(--nb-sun) !important;
+  color: #000000 !important;
+  border: 3px solid #000000 !important;
+  box-shadow: var(--nb-sh-md) !important;
+  font-weight: 800 !important;
+}
+body.sfy-options-v3 .primary:hover,
+body.sfy-ai-v3 .ai-btn--primary:hover,
+body.sfy-ai-v3 .primary:hover {
+  transform: translate(-1px, -1px) !important;
+  box-shadow: var(--nb-sh-md-hover) !important;
+}
+body.sfy-options-v3 .primary:active,
+body.sfy-ai-v3 .ai-btn--primary:active,
+body.sfy-ai-v3 .primary:active {
+  transform: translate(5px, 5px) !important;
+  box-shadow: 0 0 0 0 #000000 !important;
+}
+
+/* Kinetics Accordion Spring on Options Folds */
+body.sfy-options-v3 details.fold > summary .fold-chev {
+  transition: transform 340ms var(--kin-pop) !important;
+}
+body.sfy-options-v3 details.fold[open] > .fold-body {
+  animation: sfyNbViewPop 280ms var(--kin-acc) both !important;
+}
+
+body.sfy-options-v3 .notice {
+  background: var(--nb-bg) !important;
+  color: var(--nb-ink) !important;
+  border: 2px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  font-weight: 600 !important;
+}
+
+/* Unified Neo-Brutalist Nav Tabs on All 7 Learning Pages */
+body.sfy-ai-v3 .ai-nav a,
+body.sfy-ai-v3 .sfy-unified-nav a {
+  min-height: 38px !important;
+  padding: 0 14px !important;
+  border: 3px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  background: var(--nb-card) !important;
+  color: var(--nb-ink) !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+  transition: transform 80ms var(--kin-pop), box-shadow 80ms ease !important;
+}
+body.sfy-ai-v3 .ai-nav a:hover,
+body.sfy-ai-v3 .sfy-unified-nav a:hover {
+  background: var(--nb-lime) !important;
+  color: #000000 !important;
+  box-shadow: var(--nb-sh-sm) !important;
+}
+body.sfy-ai-v3 .ai-nav a[aria-current="page"],
+body.sfy-ai-v3 .sfy-unified-nav a[aria-current="page"] {
+  background: var(--nb-sun) !important;
+  color: #000000 !important;
+  box-shadow: var(--nb-sh-sm) !important;
+}
+
+/* CRITICAL: [hidden] ALWAYS WINS WITH HIGHEST SPECIFICITY */
+body.sfy-popup-v3 [hidden],
+body.sfy-popup-v3 .wallet-capsule[hidden],
+body.sfy-popup-v3 #walletIn[hidden],
+body.sfy-popup-v3 #walletOut[hidden],
+body.sfy-popup-v3 #status[hidden],
+body.sfy-popup-v3 #liveProg[hidden],
+[hidden] {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  button:hover, button:active, a:hover, a:active {
+    transform: none !important;
+  }
+}
+
+
+/* ==========================================================================
+   Subify v4.3.0 Fixes:
+   1. Zero empty gap below popup footer (overrides popup.css height:560px)
+   2. Two-part split Neo-Brutalist wallet pill with crisp #000 balance text
+   3. Dead-centered Moon & Sun icons in theme toggle (popup & internal pages)
+   4. User's Exact Tactile Circular Power Button at top of popup (Light & Dark)
+   ========================================================================== */
+
+/* 1. Kill empty space below popup footer */
+html.sfy-popup-root,
+body.sfy-popup-v3 {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+body.sfy-popup-v3 .shell {
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+body.sfy-popup-v3 main.wrap.stage {
+  flex: 0 0 auto !important;
+  height: auto !important;
+  max-height: 512px !important;
+  padding: 10px 12px 12px !important;
+}
+
+/* 2. Two-Part Split Wallet Capsule: [ Balance (Lime, #000 text) | + (Sun, #000) ] */
+body.sfy-popup-v3 #walletIn.wallet-capsule {
+  display: inline-flex !important;
+  align-items: stretch !important;
+  gap: 0 !important;
+  height: 30px !important;
+  padding: 0 !important;
+  border-radius: 9px !important;
+  border: 2px solid #000000 !important;
+  background: var(--nb-lime) !important;
+  box-shadow: 3px 3px 0 0 #000000 !important;
+  overflow: hidden !important;
+  color: #000000 !important;
+}
+body.sfy-popup-v3 #walletIn .wc-text {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 0 9px !important;
+  color: #000000 !important;
+  background: transparent !important;
+  flex: 0 0 auto !important;
+}
+body.sfy-popup-v3 #walletIn #walletAmount,
+body.sfy-popup-v3 #walletIn .wc-unit {
+  color: #000000 !important;
+  font-weight: 800 !important;
+  font-size: 11.5px !important;
+  line-height: 1 !important;
+  text-shadow: none !important;
+  opacity: 1 !important;
+}
+body.sfy-popup-v3 #walletIn .wc-charge {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 28px !important;
+  min-width: 28px !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-inline-start: 2px solid #000000 !important;
+  border-radius: 0 !important;
+  background: var(--nb-sun) !important;
+  color: #000000 !important;
+  font-size: 15px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+}
+body.sfy-popup-v3 #walletIn .wc-charge:hover {
+  background: var(--nb-pink) !important;
+}
+body.sfy-popup-v3 #walletOut.wallet-capsule-out {
+  height: 30px !important;
+  padding: 0 10px !important;
+  border-radius: 9px !important;
+  border: 2px solid #000000 !important;
+  background: var(--nb-sun) !important;
+  color: #000000 !important;
+  box-shadow: 3px 3px 0 0 #000000 !important;
+}
+body.sfy-popup-v3 #walletOut.wallet-capsule-out .wc-text {
+  color: #000000 !important;
+  font-weight: 800 !important;
+}
+
+/* 3. Dead-Centered Moon & Sun Icons in Theme Toggle (Popup + Options + All Pages!) */
+/* 3a. Full-width pages (options.html + learning pages): exact 2-column 64x34 pill */
+.theme-toggle {
+  direction: ltr !important;
+  position: relative !important;
+  flex: none !important;
+  width: 64px !important;
+  height: 34px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  border: 3px solid #000000 !important;
+  background: var(--nb-card) !important;
+  box-shadow: 3px 3px 0 0 #000000 !important;
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  align-items: center !important;
+  justify-items: center !important;
+  cursor: pointer !important;
+  overflow: hidden !important;
+}
+.theme-toggle:active {
+  transform: translate(3px, 3px) !important;
+  box-shadow: 0 0 0 0 #000000 !important;
+}
+.theme-toggle .theme-toggle-icon {
+  position: relative !important;
+  z-index: 2 !important;
+  width: 100% !important;
+  height: 100% !important;
+  display: grid !important;
+  place-items: center !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: var(--nb-ink) !important;
+}
+.theme-toggle .theme-toggle-icon svg {
+  width: 14px !important;
+  height: 14px !important;
+  display: block !important;
+  margin: 0 !important;
+}
+.theme-toggle .theme-toggle-knob {
+  position: absolute !important;
+  top: 2px !important;
+  left: 2px !important;
+  width: 25px !important;
+  height: 24px !important;
+  border-radius: 999px !important;
+  background: var(--nb-sun) !important;
+  border: 2px solid #000000 !important;
+  box-shadow: none !important;
+  z-index: 1 !important;
+  transition: transform 280ms var(--kin-pop) !important;
+}
+.theme-toggle[aria-checked="true"] .theme-toggle-knob {
+  transform: translateX(29px) !important;
+}
+.theme-toggle[aria-checked="false"] .moon,
+.theme-toggle[aria-checked="true"] .sun {
+  color: #000000 !important;
+}
+
+/* 3b. Compact square 30x30 dead-centered single-icon toggle in Popup Header */
+body.sfy-popup-v3 .app-head .theme-toggle {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  border-radius: 8px !important;
+  border: 2px solid #000000 !important;
+  box-shadow: 3px 3px 0 0 #000000 !important;
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  place-items: center !important;
+  padding: 0 !important;
+  background: var(--nb-bg) !important;
+}
+body.sfy-popup-v3 .app-head .theme-toggle .theme-toggle-knob {
+  display: none !important;
+}
+body.sfy-popup-v3 .app-head .theme-toggle[aria-checked="false"] .sun {
+  display: none !important;
+}
+body.sfy-popup-v3 .app-head .theme-toggle[aria-checked="false"] .moon {
+  display: grid !important;
+  color: var(--nb-sun) !important;
+}
+body.sfy-popup-v3 .app-head .theme-toggle[aria-checked="true"] .moon {
+  display: none !important;
+}
+body.sfy-popup-v3 .app-head .theme-toggle[aria-checked="true"] .sun {
+  display: grid !important;
+  color: #000000 !important;
+}
+body.sfy-popup-v3 .app-head .theme-toggle .theme-toggle-icon svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+
+/* 4. USER'S EXACT TACTILE CIRCULAR POWER BUTTON (FIRST AT TOP OF POPUP!) */
+.sfy-pwr-hero {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  padding: 9px 12px !important;
+  border: 3px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  background: var(--nb-card) !important;
+  box-shadow: var(--nb-sh-md) !important;
+}
+.sfy-pwr-info {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  display: grid !important;
+  gap: 2px !important;
+}
+.sfy-pwr-info strong {
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
+  color: var(--nb-ink) !important;
+  line-height: 1.3 !important;
+}
+.sfy-pwr-info small {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: var(--nb-ink) !important;
+  opacity: 0.72 !important;
+}
+.sfy-pwr-wrap {
+  --hue: 223;
+  --sat: 10%;
+  --hue2: 223;
+  --sat2: 90%;
+  --light2: 60%;
+  --primary: hsl(var(--hue2), var(--sat2), var(--light2));
+  --trans-dur: 0.3s;
+  --trans-timing: ease-in-out;
+  --trans-timing2: cubic-bezier(0.42, -1.84, 0.42, 1.84);
+  --trans-timing3: cubic-bezier(0.42, 0, 0.42, 1.84);
+  font-size: 7.4px !important; /* 10em = 74px diameter, exact user proportions! */
+  flex: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.sfy-pwr-btn {
+  border: 0 !important;
+  background-color: transparent !important;
+  background-image: linear-gradient(
+    hsl(var(--hue), var(--sat), 10%),
+    hsl(var(--hue), var(--sat), 15%)
+  ) !important;
+  border-radius: 50% !important;
+  box-shadow:
+    0 0 0 0.125em hsla(var(--hue2), var(--sat2), 50%, 0),
+    0 0 0.25em hsl(var(--hue), var(--sat), 5%) inset,
+    0 0.125em 0.125em hsl(var(--hue), var(--sat), 25%) !important;
+  cursor: pointer !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  outline: transparent !important;
+  position: relative !important;
+  width: 10em !important;
+  height: 10em !important;
+  min-height: 0 !important;
+  transition: box-shadow var(--trans-dur) var(--trans-timing) !important;
+  -webkit-tap-highlight-color: transparent;
+}
+.sfy-pwr-btn:focus-visible {
+  box-shadow:
+    0 0 0 0.125em hsla(var(--hue2), var(--sat2), 50%, 1),
+    0 0 0.25em hsl(var(--hue), var(--sat), 5%) inset,
+    0 0.125em 0.125em hsl(var(--hue), var(--sat), 25%) !important;
+}
+.sfy-pwr-btn::before,
+.sfy-pwr-btn::after {
+  border-radius: inherit !important;
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+}
+.sfy-pwr-btn::before {
+  background-image: linear-gradient(
+    hsl(var(--hue), var(--sat), 20%),
+    hsl(var(--hue), var(--sat), 10%)
+  ) !important;
+  box-shadow: 0 0.75em 0.75em 0.25em hsla(var(--hue), 0%, 0%, 0.7) !important;
+  top: 1.5em !important;
+  left: 1.5em !important;
+  width: 7em !important;
+  height: 7em !important;
+  transition:
+    box-shadow var(--trans-dur) var(--trans-timing2),
+    transform var(--trans-dur) var(--trans-timing2) !important;
+}
+.sfy-pwr-btn::after {
+  background-color: hsl(var(--hue), var(--sat), 10%) !important;
+  background-image: linear-gradient(
+    hsla(var(--hue), var(--sat), 20%, 0),
+    hsl(var(--hue), var(--sat), 20%)
+  ) !important;
+  box-shadow:
+    0 0.0625em 0 hsl(var(--hue), var(--sat), 25%) inset,
+    0 -0.0625em 0 hsl(var(--hue), var(--sat), 25%) inset,
+    0 0 0 0 hsla(var(--hue2), var(--sat2), var(--light2), 0.1) inset !important;
+  top: 3em !important;
+  left: 3em !important;
+  width: 4em !important;
+  height: 4em !important;
+  transition:
+    background-color var(--trans-dur) var(--trans-timing),
+    box-shadow var(--trans-dur) var(--trans-timing),
+    transform var(--trans-dur) var(--trans-timing2) !important;
+}
+.sfy-pwr-btn__icon {
+  display: block !important;
+  position: absolute !important;
+  top: calc(50% - 0.75em) !important;
+  left: calc(50% - 0.75em) !important;
+  width: 1.5em !important;
+  height: 1.5em !important;
+  transition: filter var(--trans-dur) var(--trans-timing), transform var(--trans-dur) var(--trans-timing2) !important;
+  z-index: 1 !important;
+}
+.sfy-pwr-btn__icon g {
+  stroke: hsl(var(--hue), var(--sat), 40%) !important;
+  transition: stroke var(--trans-dur) var(--trans-timing) !important;
+}
+.sfy-pwr-btn[aria-pressed="true"]::before,
+.sfy-pwr-btn[aria-pressed="true"]::after,
+.sfy-pwr-btn[aria-pressed="true"] .sfy-pwr-btn__icon {
+  transform: scale(0.98) !important;
+}
+.sfy-pwr-btn[aria-pressed="true"]::before {
+  box-shadow: 0 0.375em 0.375em 0 hsla(var(--hue), 0%, 0%, 0.7) !important;
+  transition-timing-function: var(--trans-timing3) !important;
+}
+.sfy-pwr-btn[aria-pressed="true"]::after {
+  background-color: hsl(var(--hue), var(--sat), 20%) !important;
+  box-shadow:
+    0 0.0625em 0 hsla(var(--hue2), var(--sat2), var(--light2), 0.5) inset,
+    0 -0.0625em 0 hsla(var(--hue2), var(--sat2), var(--light2), 0.5) inset,
+    0 0 0.75em 0.25em hsla(var(--hue2), var(--sat2), var(--light2), 0.1) inset !important;
+  transition-timing-function:
+    var(--trans-timing),
+    var(--trans-timing),
+    var(--trans-timing3) !important;
+}
+.sfy-pwr-btn[aria-pressed="true"] .sfy-pwr-btn__icon {
+  filter: drop-shadow(0 0 0.25em var(--primary)) !important;
+}
+.sfy-pwr-btn[aria-pressed="true"] .sfy-pwr-btn__icon g {
+  stroke: var(--primary) !important;
+}
+
+/* Light Mode Exact Variant of User's Circular Power Button */
+[data-theme="light"] .sfy-pwr-btn {
+  background-image: linear-gradient(
+    hsl(var(--hue), var(--sat), 80%),
+    hsl(var(--hue), var(--sat), 85%)
+  ) !important;
+  box-shadow:
+    0 0 0 0.125em hsla(var(--hue2), var(--sat2), 50%, 0),
+    0 0 0.25em hsl(var(--hue), var(--sat), 55%) inset,
+    0 0.125em 0.125em hsl(var(--hue), var(--sat), 90%) !important;
+}
+[data-theme="light"] .sfy-pwr-btn::before {
+  background-image: linear-gradient(
+    hsl(var(--hue), var(--sat), 90%),
+    hsl(var(--hue), var(--sat), 80%)
+  ) !important;
+  box-shadow: 0 0.75em 0.75em 0.25em hsla(var(--hue), 0%, 0%, 0.3) !important;
+}
+[data-theme="light"] .sfy-pwr-btn::after {
+  background-color: hsl(var(--hue), var(--sat), 75%) !important;
+  background-image: linear-gradient(
+    hsla(var(--hue), var(--sat), 90%, 0),
+    hsl(var(--hue), var(--sat), 90%)
+  ) !important;
+  box-shadow:
+    0 0.0625em 0 hsl(var(--hue), var(--sat), 90%) inset,
+    0 -0.0625em 0 hsl(var(--hue), var(--sat), 90%) inset,
+    0 0 0 0 hsla(var(--hue2), var(--sat2), var(--light2), 0.1) inset !important;
+}
+[data-theme="light"] .sfy-pwr-btn__icon g {
+  stroke: hsl(var(--hue), var(--sat), 65%) !important;
+}
+[data-theme="light"] .sfy-pwr-btn[aria-pressed="true"]::before {
+  box-shadow: 0 0.375em 0.375em 0 hsla(var(--hue), 0%, 0%, 0.3) !important;
+}
+[data-theme="light"] .sfy-pwr-btn[aria-pressed="true"]::after {
+  background-color: hsl(var(--hue), var(--sat), 90%) !important;
+  box-shadow:
+    0 0.0625em 0 hsla(var(--hue2), var(--sat2), var(--light2), 0.5) inset,
+    0 -0.0625em 0 hsla(var(--hue2), var(--sat2), var(--light2), 0.5) inset,
+    0 0 0.75em 0.25em hsla(var(--hue2), var(--sat2), var(--light2), 0.1) inset !important;
+}
+[data-theme="light"] .sfy-pwr-btn[aria-pressed="true"] .sfy-pwr-btn__icon g {
+  stroke: var(--primary) !important;
+}
+
+
+/* ==========================================================================
+   Subify v4.4.0 Unification:
+   1. Clear Labeled Manual/Auto Pill inside .sfy-pwr-hero (replaces ambiguous shield icon)
+   2. Neo-Brutalist Popup #onboarding Overlay (Opaque, zero purple/glass bleed)
+   3. Neo-Brutalist Options #whatsNew Update Dialog (Dark & Light, crisp badges)
+   ========================================================================== */
+
+/* 1. Clear Labeled Manual/Auto Mode Toggle Pill */
+.sfy-pwr-info {
+  gap: 6px !important;
+  justify-items: start !important;
+}
+.sfy-manual-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  height: 28px !important;
+  padding: 0 10px !important;
+  border: 2px solid #000000 !important;
+  border-radius: 999px !important;
+  background: var(--nb-bg) !important;
+  color: var(--nb-ink) !important;
+  font: 800 11px/1 "VazirUI", "Inter", sans-serif !important;
+  box-shadow: 2px 2px 0 0 #000000 !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  transition: transform 80ms var(--kin-pop), box-shadow 80ms ease, background 120ms ease !important;
+}
+.sfy-manual-pill:hover {
+  transform: translate(-1px, -1px) !important;
+  box-shadow: 3px 3px 0 0 #000000 !important;
+}
+.sfy-manual-pill:active {
+  transform: translate(2px, 2px) !important;
+  box-shadow: 0 0 0 0 #000000 !important;
+}
+.sfy-manual-pill .sfy-mp-dot {
+  width: 8px !important;
+  height: 8px !important;
+  border-radius: 50% !important;
+  border: 1.5px solid #000000 !important;
+  background: var(--nb-card) !important;
+  flex: none !important;
+}
+.sfy-manual-pill.is-on {
+  background: var(--nb-lime) !important;
+  color: #000000 !important;
+}
+.sfy-manual-pill.is-on .sfy-mp-dot {
+  background: #000000 !important;
+}
+
+/* 2. Popup #onboarding Overlay — Solid Opaque Neo-Brutalism (Fixes image_deefde.jpg) */
+body.sfy-popup-v3 #onboarding {
+  background: var(--nb-bg) !important;
+  padding: 16px 14px !important;
+  gap: 12px !important;
+  z-index: 95 !important;
+}
+body.sfy-popup-v3 #onboarding .ob-step {
+  background: var(--nb-card) !important;
+  border: 3px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  box-shadow: var(--nb-sh-md) !important;
+  padding: 20px 16px 18px !important;
+  color: var(--nb-ink) !important;
+}
+body.sfy-popup-v3 #onboarding .ob-icon {
+  width: 58px !important;
+  height: 58px !important;
+  border-radius: var(--nb-r) !important;
+  border: 3px solid #000000 !important;
+  background: var(--nb-sun) !important;
+  box-shadow: 3px 3px 0 0 #000000 !important;
+}
+body.sfy-popup-v3 #onboarding .ob-icon img {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 6px !important;
+}
+body.sfy-popup-v3 #onboarding .ob-title {
+  font-family: "VazirUI", "Inter", sans-serif !important;
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  color: var(--nb-ink) !important;
+}
+body.sfy-popup-v3 #onboarding .ob-desc {
+  font-size: 12.5px !important;
+  line-height: 1.75 !important;
+  color: var(--nb-ink) !important;
+  opacity: 0.78 !important;
+}
+body.sfy-popup-v3 #onboarding .ob-nav {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+body.sfy-popup-v3 #onboarding .ob-skip {
+  height: 36px !important;
+  padding: 0 10px !important;
+  border: 2px solid #000000 !important;
+  border-radius: 8px !important;
+  background: var(--nb-card) !important;
+  color: var(--nb-ink) !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  box-shadow: 2px 2px 0 0 #000000 !important;
+}
+body.sfy-popup-v3 #onboarding .ob-skip:active {
+  transform: translate(2px, 2px) !important;
+  box-shadow: 0 0 0 0 #000000 !important;
+}
+body.sfy-popup-v3 #onboarding .ob-lang .lang-trigger {
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 10px !important;
+  border: 2px solid #000000 !important;
+  border-radius: 8px !important;
+  background: var(--nb-card) !important;
+  color: var(--nb-ink) !important;
+  box-shadow: 2px 2px 0 0 #000000 !important;
+}
+body.sfy-popup-v3 #onboarding .ob-dot {
+  width: 8px !important;
+  height: 8px !important;
+  border-radius: 999px !important;
+  border: 2px solid #000000 !important;
+  background: var(--nb-card) !important;
+}
+body.sfy-popup-v3 #onboarding .ob-dot.active {
+  width: 22px !important;
+  background: var(--nb-lime) !important;
+}
+body.sfy-popup-v3 #onboarding .ob-next {
+  min-width: 88px !important;
+  height: 38px !important;
+  padding: 0 14px !important;
+  border: 3px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  background: var(--nb-sun) !important;
+  color: #000000 !important;
+  font-weight: 800 !important;
+  font-size: 12.5px !important;
+  box-shadow: 4px 4px 0 0 #000000 !important;
+  transition: transform 80ms var(--kin-pop), box-shadow 80ms ease !important;
+}
+body.sfy-popup-v3 #onboarding .ob-next:hover {
+  transform: translate(-1px, -1px) !important;
+  box-shadow: 5px 5px 0 0 #000000 !important;
+}
+body.sfy-popup-v3 #onboarding .ob-next:active {
+  transform: translate(4px, 4px) !important;
+  box-shadow: 0 0 0 0 #000000 !important;
+}
+
+/* 3. Options #whatsNew Update Modal — Pure Neo-Brutalism (Fixes image_10d1da.jpg) */
+body.sfy-options-v3 .wn-backdrop {
+  background: #141418 !important;
+  z-index: 200 !important;
+  padding: 18px !important;
+}
+[data-theme="light"] body.sfy-options-v3 .wn-backdrop {
+  background: #FFFDF5 !important;
+}
+body.sfy-options-v3 .wn-dialog {
+  width: min(500px, 100%) !important;
+  background: var(--nb-card) !important;
+  color: var(--nb-ink) !important;
+  border: 4px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  box-shadow: var(--nb-sh-lg) !important;
+  padding: 22px !important;
+}
+body.sfy-options-v3 .wn-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  opacity: 1 !important;
+  margin-bottom: 10px !important;
+  font-weight: 800 !important;
+  font-size: 13px !important;
+}
+body.sfy-options-v3 #wnVersion {
+  display: inline-block !important;
+  padding: 2px 10px !important;
+  border-radius: 999px !important;
+  border: 2px solid #000000 !important;
+  background: var(--nb-pink) !important;
+  color: #000000 !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  box-shadow: 2px 2px 0 0 #000000 !important;
+  transform: rotate(-3deg) !important;
+}
+body.sfy-options-v3 .wn-dialog h2 {
+  font-size: 19px !important;
+  font-weight: 800 !important;
+  color: var(--nb-ink) !important;
+  margin: 0 0 10px !important;
+}
+body.sfy-options-v3 .wn-dialog h3 {
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  color: var(--nb-ink) !important;
+  opacity: 0.78 !important;
+  margin: 14px 0 8px !important;
+}
+body.sfy-options-v3 .wn-list {
+  display: grid !important;
+  gap: 8px !important;
+}
+body.sfy-options-v3 .wn-list li {
+  background: var(--nb-bg) !important;
+  border: 2px solid #000000 !important;
+  border-radius: 8px !important;
+  box-shadow: 3px 3px 0 0 #000000 !important;
+  padding: 10px 12px !important;
+  margin: 0 !important;
+  color: var(--nb-ink) !important;
+}
+body.sfy-options-v3 .wn-list b {
+  font-weight: 800 !important;
+  color: var(--nb-ink) !important;
+}
+body.sfy-options-v3 .wn-list span {
+  opacity: 0.8 !important;
+}
+body.sfy-options-v3 .wn-sites {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 7px !important;
+}
+body.sfy-options-v3 .wn-sites span {
+  padding: 4px 10px !important;
+  border-radius: 999px !important;
+  border: 2px solid #000000 !important;
+  color: #000000 !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  box-shadow: 2px 2px 0 0 #000000 !important;
+}
+body.sfy-options-v3 .wn-sites span:nth-child(4n+1) { background: var(--nb-sun) !important; }
+body.sfy-options-v3 .wn-sites span:nth-child(4n+2) { background: var(--nb-lime) !important; }
+body.sfy-options-v3 .wn-sites span:nth-child(4n+3) { background: var(--nb-pink) !important; }
+body.sfy-options-v3 .wn-sites span:nth-child(4n+4) { background: var(--nb-sky) !important; }
+body.sfy-options-v3 .wn-actions {
+  display: flex !important;
+  gap: 10px !important;
+  margin-top: 18px !important;
+}
+body.sfy-options-v3 .wn-actions button {
+  background: var(--nb-sun) !important;
+  color: #000000 !important;
+  border: 3px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  box-shadow: var(--nb-sh-md) !important;
+  font-weight: 800 !important;
+}
+body.sfy-options-v3 .wn-actions button:active {
+  transform: translate(5px, 5px) !important;
+  box-shadow: 0 0 0 0 #000000 !important;
+}
+body.sfy-options-v3 .wn-support {
+  background: var(--nb-bg) !important;
+  color: var(--nb-ink) !important;
+  border: 3px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  box-shadow: var(--nb-sh-sm) !important;
+  font-weight: 800 !important;
+}
+body.sfy-options-v3 .wn-support:active {
+  transform: translate(3px, 3px) !important;
+  box-shadow: 0 0 0 0 #000000 !important;
+}
+
+
+/* ==========================================================================
+   Subify v4.4.1 Final Store Polish:
+   1. ALL toggle rows strictly flex space-between -> switches sit cleanly on inline-end (left in RTL)
+   2. Unambiguous Main View Dubbing Row: [دوبله صوتی + تنظیمات] on right, [Toggle] alone on far left
+   3. Active state highlight on Dubbing Mode buttons (صدا + زیرنویس / فقط زیرنویس زنده)
+   4. Unclipped sub-view header & always-visible #dub-quick inside dubbing panel
+   ========================================================================== */
+
+/* 1. Every switch row across popup: full readable label + toggle cleanly at far inline-end (left in RTL) */
+body.sfy-popup-v3 label.sfy-flat-row,
+body.sfy-popup-v3 .sfy-flat-row.sfy-switch-row,
+body.sfy-popup-v3 .row.switch-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  width: 100% !important;
+  min-height: 40px !important;
+  padding: 8px 11px !important;
+}
+body.sfy-popup-v3 label.sfy-flat-row > .sfy-flat-label,
+body.sfy-popup-v3 .sfy-flat-row.sfy-switch-row > .sfy-flat-label,
+body.sfy-popup-v3 .row.switch-row > span {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  white-space: normal !important;
+  text-align: start !important;
+  line-height: 1.4 !important;
+}
+body.sfy-popup-v3 label.sfy-flat-row > input.switch,
+body.sfy-popup-v3 .sfy-flat-row.sfy-switch-row > input.switch,
+body.sfy-popup-v3 .row.switch-row > input.switch {
+  flex: none !important;
+  margin-inline-start: auto !important;
+}
+
+/* 2. Crystal-clear Main View Dubbing Row: [Label + Settings Pill] on start, [Toggle] alone on far end */
+body.sfy-popup-v3 .sfy-flat-row.sfy-dub-main-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  min-height: 42px !important;
+  padding: 7px 10px !important;
+}
+.sfy-dub-main-start {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+body.sfy-popup-v3 .sfy-dub-main-row > input.switch {
+  flex: none !important;
+}
+
+/* 3. Active state on Dubbing Mode Buttons (صدا + زیرنویس / فقط زیرنویس زنده) */
+.sfy-grid-btn.active {
+  background: var(--nb-sun) !important;
+  color: #000000 !important;
+  border-color: #000000 !important;
+  box-shadow: var(--nb-sh-sm) !important;
+  font-weight: 800 !important;
+}
+.sfy-grid-btn.active svg {
+  color: #000000 !important;
+}
+
+/* 4. Unclipped Subhead & Always-Visible #dub-quick inside Dubbing Sub-view */
+body.sfy-popup-v3 .sfy-subhead {
+  padding: 4px 2px 10px !important;
+  margin-top: 2px !important;
+}
+body.sfy-popup-v3 .tab-panel[data-panel="dubbing"].active #dub-quick {
+  display: grid !important;
+}
+body.sfy-popup-v3 .sfy-dub-master-row {
+  background: var(--nb-card) !important;
+  border: 3px solid #000000 !important;
+  border-radius: var(--nb-r) !important;
+  box-shadow: var(--nb-sh-sm) !important;
+}
+body.sfy-popup-v3 .sfy-dub-master-row:has(input:checked) {
+  background: var(--nb-sun) !important;
+}
+body.sfy-popup-v3 .sfy-dub-master-row:has(input:checked) .sfy-flat-label {
+  color: #000000 !important;
+}
+

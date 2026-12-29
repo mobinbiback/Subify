@@ -1,7 +1,7 @@
 /* Tactile redesign tokens (sub-ify.site): flat #07070A / #0E0D14 in dark, #F6F4F9 / #FFFFFF in light, accent #8167FB,
    1px hairlines, tabular numbers. Loaded after the page's own styles, so it wins at equal specificity. */
 :root{color-scheme:dark;--bg:#07070A;--surface:#0F0C15;--surface2:#161221;--surface3:#0B0A11;--border:rgba(255,255,255,.08);--border-strong:rgba(255,255,255,.14);--ink:#F4F2F8;--muted:#A39EB3;--accent:#8167FB;--accent-ink:#B7A8FF;--accent-soft:rgba(129,103,251,.14);--green:#5EE3AE;--red:#F3A0C1;--focus-ring:#8167FB;--shadow:none}
-:root[data-theme="light"]{color-scheme:light;--bg:#F6F4F9;--surface:#FFFFFF;--surface2:#F1EEF6;--surface3:#F1EEF7;--border:rgba(20,16,28,.09);--border-strong:rgba(20,16,28,.16);--ink:#14111A;--muted:#5E5870;--accent:#7158F0;--accent-ink:#5A3FD6;--accent-soft:rgba(113,88,240,.10);--green:#14A374;--red:#D86A98;--focus-ring:#5A3FD6;--shadow:none}
+:root[data-theme="light"]{color-scheme:light;--bg:#FFFDF5;--surface:#FFFFFF;--surface2:#eef2f7;--surface3:#e2e8f0;--border:rgba(15,23,42,.12);--border-strong:rgba(15,23,42,.20);--ink:#0f172a;--muted:#475569;--accent:#7158F0;--accent-ink:#5A3FD6;--accent-soft:rgba(113,88,240,.10);--green:#14A374;--red:#D86A98;--focus-ring:#5A3FD6;--shadow:none}
 html:root,body{background:var(--bg)!important}
 body::before,body::after{display:none!important}
 .card{background:var(--surface)!important;border:1px solid var(--border)!important;border-radius:18px!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}

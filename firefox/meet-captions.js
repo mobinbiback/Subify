@@ -97,11 +97,30 @@
     capEl.hidden = true;
   }
 
+  let meetStartedAt = Date.now();
+  const meetLog = [];
+  function recordMeetLine(orig, fa) {
+    const sec = Math.max(0, Math.round((Date.now() - meetStartedAt) / 1000));
+    meetLog.push({ start: sec, end: sec + 4, text: fa ? (orig + ' | ' + fa) : orig });
+    if (meetLog.length > 300) meetLog.shift();
+    try {
+      api.storage.local.set({
+        subify_cues_snapshot: {
+          videoId: 'meet_' + location.pathname.replace(/[^a-z0-9]/gi, '').slice(0, 20),
+          title: (document.title || 'Google Meet').replace(/\s*-\s*Google Meet$/i, ''),
+          url: location.href,
+          cues: meetLog.slice()
+        }
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
   function show(orig, fa) {
     if (!enabled) return;
     origEl.textContent = orig;
     faEl.textContent = fa;
     capEl.hidden = false;
+    recordMeetLine(orig, fa);
     clearTimeout(hideTimer);
     hideTimer = setTimeout(hideCaption, HIDE_AFTER_MS);
   }

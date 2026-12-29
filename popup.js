@@ -66,6 +66,7 @@ async function setDubbing(on){
     return;
   }
   await browser.storage.local.set({subify_dubbing_enabled:Boolean(on)});
+  if(on&&$("subify-popup-subtitle"))$("subify-popup-subtitle").checked=true;
   if(el)el.checked=Boolean(on);
   $("dubbing-audio-mode").style.display=on?"block":"none";
   showDubQuick(on);
@@ -102,7 +103,8 @@ async function loadDubQuick(){
   $("dubQuickGain").value=Number(pd_settings.dubGain??1.6);
   $("dubQuickRate").value=Number(pd_settings.playbackRate??1);
   $("dubQuickDuck").value=Number(pd_settings.duckLevel??0.2);
-  $("dubbing-wallet").checked=pd_settings.dubWallet===true;
+  const resolvedWallet=pd_settings.dubWallet===true||((pd_settings.subtitleProvider||"subify")==="subify"&&pd_settings.dubPersonalExplicit!==true)||(!pd_settings.apiKey&&(pd_settings.subtitleProvider||"subify")==="subify");
+  $("dubbing-wallet").checked=resolvedWallet;
   paintDubQuick();
 }
 async function saveDubQuick(){
@@ -112,12 +114,24 @@ async function saveDubQuick(){
 // Wallet dubbing is chosen when dubbing starts: a running dub is restarted so the new mode takes effect.
 $("dubbing-wallet")?.addEventListener("change",async e=>{
   const {pd_settings={}}=await browser.storage.local.get("pd_settings");
-  await browser.storage.local.set({pd_settings:{...pd_settings,dubWallet:e.target.checked}});
+  const onW=e.target.checked;
+  await browser.storage.local.set({pd_settings:{...pd_settings,dubWallet:onW,dubPersonalExplicit:!onW}});
   if(!$("subify-popup-dubbing").checked)return;
   const [tab]=await browser.tabs.query({active:true,currentWindow:true}).catch(()=>[]);
   if(!tab?.id)return;
   await browser.runtime.sendMessage({type:"subify-set-dubbing",enabled:false,tabId:tab.id}).catch(()=>{});
   await browser.runtime.sendMessage({type:"subify-set-dubbing",enabled:true,tabId:tab.id}).catch(()=>{});
+});
+$("dubbing-from-audio")?.addEventListener("click",async()=>{
+  const tab=await activeTab(); if(!tab?.id)return;
+  const {pd_settings={}}=await browser.storage.local.get("pd_settings");
+  await browser.storage.local.set({pd_settings:{...pd_settings,dubbingAudioEnabled:true}});
+  const r=await browser.runtime.sendMessage({type:"subify-set-dubbing",enabled:true,fromAudio:true,tabId:tab.id}).catch(e=>({ok:false,error:e.message}));
+  if(!r?.ok){say(r?.error||"شروع گفتار به متن ناموفق بود");return;}
+  await browser.storage.local.set({subify_subtitle_enabled:true,subify_dubbing_enabled:true});
+  if($("subify-popup-dubbing"))$("subify-popup-dubbing").checked=true;
+  if($("subify-popup-subtitle"))$("subify-popup-subtitle").checked=true;
+  say("تبدیل گفتار به متن و دوبله فعال شد ✓");
 });
 $("dubQuickGain")?.addEventListener("input",paintDubQuick);
 $("dubQuickRate")?.addEventListener("input",paintDubQuick);
@@ -240,7 +254,7 @@ async function init(){
   const settings=await browser.storage.local.get(["subify_settings","pd_settings"]);
   const keysFrom=[settings.subify_settings||{},settings.pd_settings||{}];
   const hasProvider=keysFrom.some(s=>s.apiKey||s.openRouterKey||s.openaiKey||s.customProviders?.length);
-  providerWarning=hasProvider?"":`<span class="hint warn-hint" dir="auto">ترجمه با Subify Server و اعتبار کیف پول انجام می‌شود؛ کلید شخصی لازم نیست.</span>`;
+  providerWarning="";
   renderState(currentState);
 }
 init();
@@ -404,14 +418,57 @@ $("captureShot")?.addEventListener("click",async()=>{const tab=await activeTab()
     $('popup-provider').value=pd_settings.subtitleProvider||'subify';
     updateProviderUi($('popup-provider').value, pd_settings); await loadCustomProviders();
   }
-  // Subify Server panel (Part 3): the model list and exact prices from the server, and the cost card. Shows numbers only; nothing is charged here.
+  // Subify Server panel (v3.6.0): Subify Pro / Lite tiers with exact typical-movie pricing for both paid users & guests.
   async function refreshSubifyPanel(pd={}){
     const sel=$('popup-subify-model'), card=$('popup-subify-cost'); if(!sel||!card) return;
     const R=SubifyAiRoute, lang=document.documentElement.lang||'fa', fmt=(n)=>R.formatToman(n,lang);
     const T=(s)=>(window.SubifyUI&&typeof SubifyUI.t==='function'?SubifyUI.t(s):s);
     const tn=(tpl,n)=>T(tpl).replace('{n}',n);
-    let st=null;
-    try{ const r=await browser.runtime.sendMessage({type:'subify-api',path:'/auth/ai.php?action=state'}); st=r&&r.json&&r.json.ok!==false?r.json:null; }catch(e){ st=null; }
+    let st=null, pl=null;
+    try{
+      const [rSt, rPl]=await Promise.all([
+        browser.runtime.sendMessage({type:'subify-api',path:'/auth/ai.php?action=state'}).catch(()=>null),
+        browser.runtime.sendMessage({type:'subify-api',path:'/sfy-translate.php?action=status'}).catch(()=>null)
+      ]);
+      st=rSt&&rSt.json&&rSt.json.ok!==false?rSt.json:null;
+      pl=rPl&&rPl.json&&rPl.json.ok?rPl.json:null;
+    }catch(e){ st=null; pl=null; }
+
+    const line=(label,value,title)=>{ const d=document.createElement('div'); d.style.cssText='display:flex;justify-content:space-between;gap:10px;padding:3px 0'; const a=document.createElement('span'); a.textContent=label; const b=document.createElement('b'); b.textContent=value; if(title) d.title=title; d.append(a,b); card.appendChild(d); };
+    const tiers=(pl&&pl.enabled&&Array.isArray(pl.tiers)&&pl.tiers.length)?pl.tiers:[];
+    if(tiers.length){
+      const seen={};
+      const cleanTiers=[];
+      tiers.forEach(t=>{ const id=String(t&&t.id||'').toLowerCase(); if(R.isSubifyTier(id)&&!seen[id]){ seen[id]=true; cleanTiers.push(Object.assign({},t,{id})); } });
+      sel.innerHTML='';
+      cleanTiers.forEach(t=>{ const o=document.createElement('option'); o.value=t.id; o.textContent=R.formatTierLabel(t,lang); sel.appendChild(o); });
+      const savedM=String(pd.subifyModel||'').toLowerCase();
+      const activeT=cleanTiers.find(t=>t.id===savedM)||cleanTiers.find(t=>t.id==='subify-pro')||cleanTiers[0];
+      if(activeT){
+        sel.value=activeT.id;
+        if(savedM!==activeT.id){ try{ browser.storage.local.set({pd_settings:Object.assign({},pd,{subifyModel:activeT.id})}); }catch(_){} }
+      }
+      card.replaceChildren();
+      const filmTxt=R.formatFilmPrice(activeT,lang);
+      line(T('مدل فعال'), activeT.id==='subify-lite'?'Subify Lite':'Subify Pro');
+      if(filmTxt) line(T('تعرفه دقیق'), filmTxt);
+      const b=R.balanceMicro(st);
+      if(b!==null){
+        line(T('موجودی کیف پول'), tn('{n} تومان',fmt(b/1000000)));
+      }else{
+        const gNote=document.createElement('div'); gNote.style.cssText='font-size:11px;opacity:.82;margin-top:4px'; gNote.textContent=T('ورود به حساب فقط هنگام شروع ترجمه لازم است.'); card.appendChild(gNote);
+      }
+      const note=document.createElement('div'); note.style.cssText='font-size:11px;opacity:.75;margin-top:4px'; note.textContent=T('بدون نیاز به کلید شخصی؛ محاسبه دقیق بر اساس مصرف واقعی و ثبت رسید در تاریخچه.'); card.appendChild(note);
+      try{
+        const proT=cleanTiers.find(x=>x.id==='subify-pro'), liteT=cleanTiers.find(x=>x.id==='subify-lite');
+        if($('sfyQtProPrice')) $('sfyQtProPrice').textContent=proT?R.formatShortFilmPrice(proT,lang):'—';
+        if($('sfyQtLitePrice')) $('sfyQtLitePrice').textContent=liteT?R.formatShortFilmPrice(liteT,lang):'—';
+        if($('sfyQuickProBtn')) $('sfyQuickProBtn').classList.toggle('on',activeT&&activeT.id==='subify-pro');
+        if($('sfyQuickLiteBtn')) $('sfyQuickLiteBtn').classList.toggle('on',activeT&&activeT.id==='subify-lite');
+      }catch(_){}
+      return;
+    }
+
     const rows=st&&st.pick&&Array.isArray(st.pick.models)?st.pick.models:[];
     sel.innerHTML='';
     rows.forEach(r=>{ const o=document.createElement('option'); o.value=r.model; o.textContent=r.model+' · '+R.priceLabel(r,lang,T); o.disabled=!r.allowed; sel.appendChild(o); });
@@ -419,21 +476,25 @@ $("captureShot")?.addEventListener("click",async()=>{const tab=await activeTab()
     if(row) sel.value=row.model;
     card.replaceChildren();
     if(!row){ card.textContent=T('مدلی برای حساب تو فعال نیست یا وضعیت سرور در دسترس نیست.'); return; }
-    const line=(label,value,title)=>{ const d=document.createElement('div'); d.style.cssText='display:flex;justify-content:space-between;gap:10px;padding:3px 0'; const a=document.createElement('span'); a.textContent=label; const b=document.createElement('b'); b.textContent=value; if(title) d.title=title; d.append(a,b); card.appendChild(d); };
     const m=R.minuteToman(row,st);
     line(T('هزینه هر دقیقه'), m!==null?tn('{n} تومان',fmt(m)):(row.toman_per_minute!=null?tn('{n} تومان',fmt(row.toman_per_minute)):T('نامشخص')));
-    const t=R.estimateTokens(R.SAMPLE_LINES*R.SAMPLE_CHARS*2), j=R.jobToman(row,t.input,t.output);
-    line(tn('هزینه تقریبی هر {n} خط', fmt(R.SAMPLE_LINES)), j!==null?'≈ '+tn('{n} تومان',fmt(j)):T('نامشخص'));
     const b=R.balanceMicro(st);
     line(T('موجودی'), b!==null?tn('{n} تومان',fmt(b/1000000)):T('نامشخص'));
-    const note=document.createElement('div'); note.style.cssText='font-size:11px;opacity:.75;margin-top:4px'; note.textContent=T('این تخمین است. هزینه نهایی بر اساس توکن‌های واقعی مصرف‌شده حساب می‌شود.'); card.appendChild(note);
-    if(window.SubifyWallet) card.insertAdjacentHTML('beforeend', SubifyWallet.jobButtonHtml(j));
+    const note=document.createElement('div'); note.style.cssText='font-size:11px;opacity:.75;margin-top:4px'; note.textContent=T('هزینه دقیق بر اساس مصرف واقعی محاسبه می‌شود.'); card.appendChild(note);
   }
   function updateProviderUi(v,pd={}){
     const view=SubifyAiRoute.engineView(v);
     if($('providerBadge'))$('providerBadge').textContent=(window.SubifyUI&&SubifyUI.t?SubifyUI.t(view.badge):view.badge);
     if($('providerHint'))$('providerHint').textContent=(window.SubifyUI&&SubifyUI.t?SubifyUI.t(view.hint):view.hint);
     if($('subify-model-panel')){ $('subify-model-panel').style.display=view.model?'':'none'; if(view.model) refreshSubifyPanel(pd); }
+    try{
+      const isSrv=(v==='subify');
+      if($('sfyQtEngineBadge')) $('sfyQtEngineBadge').textContent=isSrv?'Subify Server':(SubifyAiRoute.engineView(v).badge||'BYOK');
+      if($('sfyQtGrid')) $('sfyQtGrid').hidden=!isSrv;
+      if($('sfyQtByokBar')) $('sfyQtByokBar').hidden=isSrv;
+      if($('sfyQtByokText')) $('sfyQtByokText').textContent=(window.SubifyUI&&SubifyUI.t?SubifyUI.t('با کلید شخصی'):'با کلید شخصی')+': '+(SubifyAiRoute.engineView(v).badge||v);
+      if(!isSrv) refreshSubifyPanel(pd);
+    }catch(_){}
     // r13f: the legacy provider-model row shows for every engine except Subify Server, which has its own model picker.
     const modelRow=document.querySelector('.provider-model-row'); if(modelRow) modelRow.style.display=v==='subify'?'none':'';
     const input=$('popup-provider-model'), select=$('popup-gemini-models'), manual=$('popup-gemini-model-manual'), fetchBtn=$('fetch-gemini-models'), hint=$('providerModelHint');
@@ -443,11 +504,12 @@ $("captureShot")?.addEventListener("click",async()=>{const tab=await activeTab()
     if($('custom-provider-panel')) $('custom-provider-panel').style.display=isCustom?'block':'none';
     if(hint) hint.textContent=isGemini?'مدل را از فهرست انتخاب کن یا Model ID را دستی وارد کن. اگر /models خطای 403 بدهد، ورود دستی همچنان کار می‌کند.':isOR?'مدل OpenRouter را می‌توانی دقیقاً دستی تعیین کنی. پیش‌فرض: openrouter/free':isOAI?'مدل OpenAI را دستی وارد کن؛ انتخاب فقط برای ترجمه زیرنویس اعمال می‌شود.':'در حالت Auto، مدل ذخیره‌شده‌ی هر Provider استفاده می‌شود.';
     if(isGemini){
-      const val=pd.geminiSubtitleModel||pd.geminiModel||pd.sttModel||'gemini-3.5-flash';
+      const rawVal=pd.geminiSubtitleModel||pd.geminiModel||pd.sttModel||'gemini-3.5-flash';
+      const val=SubifyAiRoute.isRealGeminiModel(rawVal)?rawVal:'gemini-3.5-flash';
       select.replaceChildren();
       const models=Array.isArray(pd.discoveredGeminiModels)?pd.discoveredGeminiModels:[];
-      const ids=models.map(x=>typeof x==='string'?x:x.id).filter(Boolean);
-      const uniq=[...new Set([val,...ids])];
+      const ids=models.map(x=>typeof x==='string'?x:x.id).filter(id=>SubifyAiRoute.isRealGeminiModel(id));
+      const uniq=[...new Set([val,...ids])].filter(id=>SubifyAiRoute.isRealGeminiModel(id));
       uniq.forEach(id=>{const o=document.createElement('option');o.value=id;o.textContent=id;select.appendChild(o);});
       select.value=val;
       if(manual) manual.value=val;
@@ -535,6 +597,22 @@ $('subify-tab-subtitle')?.addEventListener('change',async e=>{await browser.stor
   });
   $('popup-provider')?.addEventListener('change',async e=>{const {pd_settings={}}=await browser.storage.local.get('pd_settings');const next={...pd_settings,subtitleProvider:e.target.value};await browser.storage.local.set({pd_settings:next});if(e.target.value==='custom') await loadCustomProviders();updateProviderUi(e.target.value,next);});
   $('popup-subify-model')?.addEventListener('change',async e=>{const {pd_settings={}}=await browser.storage.local.get('pd_settings');const next={...pd_settings,subifyModel:e.target.value};await browser.storage.local.set({pd_settings:next});refreshSubifyPanel(next);});
+  async function pickQuickTier(tierId){
+    const {pd_settings={}}=await browser.storage.local.get('pd_settings');
+    const next={...pd_settings,subtitleProvider:'subify',subifyModel:tierId};
+    await browser.storage.local.set({pd_settings:next});
+    if($('popup-provider')) $('popup-provider').value='subify';
+    if($('popup-subify-model')) $('popup-subify-model').value=tierId;
+    updateProviderUi('subify',next);
+    say((tierId==='subify-lite'?'Subify Lite':'Subify Pro')+' ✓');
+  }
+  $('sfyQuickProBtn')?.addEventListener('click',()=>pickQuickTier('subify-pro'));
+  $('sfyQuickLiteBtn')?.addEventListener('click',()=>pickQuickTier('subify-lite'));
+  $('sfyQtBackServer')?.addEventListener('click',async()=>{
+    const {pd_settings={}}=await browser.storage.local.get('pd_settings');
+    const tid=SubifyAiRoute.isSubifyTier(pd_settings.subifyModel)?pd_settings.subifyModel:'subify-pro';
+    pickQuickTier(tid);
+  });
   $('popup-provider-model')?.addEventListener('change',async e=>{const {pd_settings={}}=await browser.storage.local.get('pd_settings');const provider=e.target.dataset.provider||$('popup-provider').value;const value=e.target.value.trim();const patch=provider==='openrouter'?{openRouterModel:value||'openrouter/free'}:provider==='openai'?{openaiModel:value||'gpt-5.6-luna'}:{sttModel:value||'gemini-3.5-flash',geminiSubtitleModel:value||'gemini-3.5-flash'};await browser.storage.local.set({pd_settings:{...pd_settings,...patch}});});
   $('popup-gemini-models')?.addEventListener('change',async e=>{const {pd_settings={}}=await browser.storage.local.get('pd_settings');const value=e.target.value;await browser.storage.local.set({pd_settings:{...pd_settings,sttModel:value,geminiSubtitleModel:value}});});
   $('popup-gemini-model-manual')?.addEventListener('change',async e=>{const value=e.target.value.trim();if(!value)return;const {pd_settings={}}=await browser.storage.local.get('pd_settings');await browser.storage.local.set({pd_settings:{...pd_settings,sttModel:value,geminiSubtitleModel:value}});});

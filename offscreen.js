@@ -307,7 +307,9 @@ function startLive(s) {
     targetLanguageCode: s.targetLanguage || "fa",
     // "skip Persian sources" maps exactly onto echoTargetLanguage=false
     echoTargetLanguage: s.skipPersian === false,
-    voiceName: s.liveVoice || "auto"
+    voiceName: s.liveVoice || "auto",
+    translationTone: s.translationTone || "movies",
+    vocalDirection: s.vocalDirection !== false
   });
   if (Number.isInteger(s.liveSetupVariant)) live.setupVariant = s.liveSetupVariant;
 
@@ -639,7 +641,9 @@ async function testLive(s) {
       model: s.liveModel || "gemini-3.5-live-translate-preview",
       targetLanguageCode: s.targetLanguage || "fa",
       echoTargetLanguage: false,
-      voiceName: s.liveVoice || "auto"
+      voiceName: s.liveVoice || "auto",
+    translationTone: s.translationTone || "movies",
+    vocalDirection: s.vocalDirection !== false
     });
     let done = false;
     const finish = (ok, why) => {

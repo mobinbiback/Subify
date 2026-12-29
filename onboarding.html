@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Subify · Onboarding</title>
+<style>
+@font-face{font-family:"VazirUI";src:url("fonts/Vazirmatn-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"VazirUI";src:url("fonts/Vazirmatn-Medium.ttf") format("truetype");font-weight:500 800;font-display:swap}
+:root{
+  --bg:#FFFDF5; --card:#FFFFFF; --input:#FFFFFF; --ink:#000000;
+  --sun:#FFD23F; --lime:#B8F35B; --pink:#FF6B9D; --sky:#5B8CFF;
+  --r:10px; --sh-sm:3px 3px 0 0 #000; --sh-md:5px 5px 0 0 #000; --sh-lg:8px 8px 0 0 #000;
+}
+:root[data-theme="dark"]{
+  --bg:#1F1F26; --card:#2C2C36; --input:#23232C; --ink:#FFFDF5;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:is(button,a,input,select):focus-visible{outline:3px solid var(--sky);outline-offset:3px}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.65 "VazirUI","Inter",system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+.ob-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:14px 28px;background:var(--card);border-bottom:3px solid #000}
+.ob-brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px}
+.ob-brand img{width:32px;height:32px;border-radius:8px;border:2px solid #000;box-shadow:2px 2px 0 0 #000}
+.ob-tag{padding:2px 10px;border-radius:999px;border:2px solid #000;background:var(--pink);color:#000;font-size:11px;font-weight:800;transform:rotate(-3deg);box-shadow:2px 2px 0 0 #000}
+.ob-top-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ob-lang-sel{height:36px;padding:0 10px;border:3px solid #000;border-radius:var(--r);background:var(--sun);color:#000;font:800 12.5px "VazirUI","Inter",sans-serif;box-shadow:var(--sh-sm);cursor:pointer}
+.ob-chip-btn{height:36px;padding:0 14px;border:3px solid #000;border-radius:var(--r);background:var(--card);color:var(--ink);font:700 12.5px "VazirUI","Inter",sans-serif;box-shadow:var(--sh-sm);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform 80ms cubic-bezier(.34,1.56,.64,1),box-shadow 80ms}
+.ob-chip-btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 0 #000}
+.ob-chip-btn:active{transform:translate(3px,3px);box-shadow:0 0 0 0 #000}
+.ob-marquee{overflow:hidden;border-bottom:3px solid #000;background:var(--lime);color:#000;padding:7px 0;font-size:12px;font-weight:800;letter-spacing:.04em;white-space:nowrap}
+.ob-marquee-track{display:inline-flex;gap:28px;animation:sfyMarquee 22s linear infinite}
+@keyframes sfyMarquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+[dir="rtl"] .ob-marquee-track{animation-name:sfyMarqueeRtl}
+@keyframes sfyMarqueeRtl{from{transform:translateX(0)}to{transform:translateX(50%)}}
+.ob-stage{flex:1;display:flex;align-items:center;justify-content:center;padding:28px 20px}
+.ob-card{max-width:860px;width:100%;background:var(--card);border:4px solid #000;border-radius:var(--r);box-shadow:var(--sh-lg);padding:28px 32px;display:grid;gap:22px}
+.ob-prog-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ob-step-pill{display:inline-block;padding:4px 12px;border-radius:999px;border:2px solid #000;background:var(--sky);color:#000;font-size:12px;font-weight:800;box-shadow:var(--sh-sm);transform:rotate(-2deg)}
+.ob-prog-track{flex:1;height:14px;border:3px solid #000;border-radius:999px;background:var(--bg);overflow:hidden}
+.ob-prog-fill{height:100%;width:25%;background:var(--sun);border-inline-end:3px solid #000;transition:width .35s cubic-bezier(.34,1.56,.64,1)}
+.ob-title{margin:0;font-size:30px;font-weight:800;line-height:1.25;letter-spacing:-.02em}
+.ob-hl{display:inline-block;padding:2px 10px;background:var(--sun);color:#000;border:3px solid #000;border-radius:8px;transform:rotate(-1.5deg);box-shadow:3px 3px 0 0 #000}
+.ob-desc{margin:0;opacity:.76;font-size:14.5px;max-width:62ch}
+.ob-lang-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:10px}
+.ob-pill{height:44px;padding:0 12px;border:3px solid #000;border-radius:var(--r);background:var(--input);color:var(--ink);font:700 13.5px "VazirUI","Inter",sans-serif;cursor:pointer;box-shadow:none;transition:transform 80ms cubic-bezier(.34,1.56,.64,1),box-shadow 80ms}
+.ob-pill:hover{transform:translate(-1px,-1px);box-shadow:var(--sh-sm)}
+.ob-pill.on{background:var(--sun);color:#000;box-shadow:var(--sh-md)}
+.ob-engine-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.ob-choice{text-align:start;padding:18px;border:3px solid #000;border-radius:var(--r);background:var(--input);color:var(--ink);cursor:pointer;display:grid;gap:6px;font-family:inherit;box-shadow:var(--sh-sm);transition:transform 80ms cubic-bezier(.34,1.56,.64,1),box-shadow 80ms}
+.ob-choice:hover{transform:translate(-1px,-1px);box-shadow:var(--sh-md)}
+.ob-choice:active{transform:translate(4px,4px);box-shadow:0 0 0 0 #000}
+.ob-choice.on{background:var(--lime);color:#000;box-shadow:var(--sh-md)}
+.ob-choice b{font-size:15px;font-weight:800}
+.ob-choice small{font-size:12.5px;opacity:.82;line-height:1.55}
+.ob-video-demo{background:#18181D;color:#FFFDF5;border:3px solid #000;border-radius:var(--r);box-shadow:var(--sh-md);padding:20px;display:grid;gap:14px}
+.ob-video-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:700}
+.ob-sub-box{background:#000;border:2px solid #FFFDF5;border-radius:10px;padding:14px 16px;text-align:center;display:grid;gap:8px}
+.ob-sub-en{font-size:16px;direction:ltr}
+.ob-sub-en button{background:#2C2C36;color:#FFFDF5;border:2px solid #FFFDF5;border-radius:6px;padding:2px 7px;margin:2px;font:700 15px "Inter",sans-serif;cursor:pointer;transition:transform 80ms}
+.ob-sub-en button:hover,.ob-sub-en button.active{background:var(--sun);color:#000;border-color:#000;transform:translate(-1px,-1px)}
+.ob-sub-fa{font-size:17px;font-weight:800;color:var(--sun)}
+.ob-word-pop{background:var(--pink);color:#000;border:3px solid #000;border-radius:var(--r);padding:10px 14px;font-size:13.5px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ob-dub-box{background:var(--bg);border:3px solid #000;border-radius:var(--r);padding:18px;display:grid;gap:14px}
+.ob-bar-row{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:800}
+.ob-bar-track{flex:1;height:14px;border:2px solid #000;border-radius:999px;background:var(--card);overflow:hidden}
+.ob-bar-fill{height:100%;background:var(--lime);border-inline-end:2px solid #000}
+.ob-bar-fill.muted{background:var(--pink)}
+.ob-feat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ob-feat-item{padding:16px;border:3px solid #000;border-radius:var(--r);box-shadow:var(--sh-sm);color:#000;display:grid;gap:4px}
+.ob-feat-item:nth-child(1){background:var(--sun)}
+.ob-feat-item:nth-child(2){background:var(--lime)}
+.ob-feat-item:nth-child(3){background:var(--pink)}
+.ob-feat-item:nth-child(4){background:var(--sky)}
+.ob-feat-item b{font-size:14.5px;font-weight:800}
+.ob-feat-item small{font-size:12.5px;opacity:.88}
+.ob-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:14px;border-top:3px solid #000}
+.ob-btn{height:44px;padding:0 22px;border:3px solid #000;border-radius:var(--r);background:var(--card);color:var(--ink);font:800 13.5px "VazirUI","Inter",sans-serif;box-shadow:var(--sh-md);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform 80ms cubic-bezier(.34,1.56,.64,1),box-shadow 80ms}
+.ob-btn:hover{transform:translate(-1px,-1px);box-shadow:6px 6px 0 0 #000}
+.ob-btn:active{transform:translate(5px,5px);box-shadow:0 0 0 0 #000}
+.ob-btn.primary{background:var(--sun);color:#000}
+.ob-actions-end{display:flex;gap:12px;flex-wrap:wrap}
+@media(max-width:640px){.ob-engine-grid,.ob-feat-grid{grid-template-columns:1fr}.ob-title{font-size:23px}.ob-card{padding:20px}}
+@media(prefers-reduced-motion:reduce){.ob-marquee-track{animation:none}button:hover,button:active,a:hover,a:active{transform:none!important}}
+</style>
+</head>
+<body>
+<header class="ob-top">
+  <div class="ob-brand">
+    <img src="icons/icon48.png" alt="">
+    <span data-i18n="brand">سابیفای</span>
+    <span class="ob-tag">v4.4</span>
+  </div>
+  <div class="ob-top-right">
+    <select id="obUiLang" class="ob-lang-sel" aria-label="Interface Language">
+      <option value="fa">فارسی</option>
+      <option value="en">English</option>
+      <option value="ar">العربية</option>
+      <option value="tr">Türkçe</option>
+      <option value="es">Español</option>
+      <option value="fr">Français</option>
+      <option value="de">Deutsch</option>
+    </select>
+    <button type="button" id="obThemeBtn" class="ob-chip-btn" data-i18n="themeBtn">تغییر تم</button>
+    <button type="button" id="obSkipAll" class="ob-chip-btn" data-i18n="skip">رد شدن ✕</button>
+  </div>
+</header>
+<div class="ob-marquee" aria-hidden="true">
+  <div class="ob-marquee-track" id="obMarqueeTrack"></div>
+</div>
+
+<main class="ob-stage">
+  <div class="ob-card">
+    <div class="ob-prog-row">
+      <span class="ob-step-pill" id="obStepPill"></span>
+      <div class="ob-prog-track"><div id="obProgFill" class="ob-prog-fill"></div></div>
+    </div>
+
+    <!-- STEP 1 -->
+    <section class="ob-step" data-step="1" style="display:grid;gap:18px">
+      <h1 class="ob-title"><span data-i18n="s1TitleA">زبان و موتور</span> <span class="ob-hl" data-i18n="brand">سابیفای</span> <span data-i18n="s1TitleB">را انتخاب کن</span></h1>
+      <p class="ob-desc" data-i18n="s1Desc"></p>
+      <div>
+        <div style="font-size:12.5px;font-weight:800;margin-bottom:8px" data-i18n="targetLabel"></div>
+        <div class="ob-lang-grid" id="obLangGrid">
+          <button type="button" class="ob-pill on" data-tlang="fa">فارسی</button>
+          <button type="button" class="ob-pill" data-tlang="en">English</button>
+          <button type="button" class="ob-pill" data-tlang="ar">العربية</button>
+          <button type="button" class="ob-pill" data-tlang="tr">Türkçe</button>
+          <button type="button" class="ob-pill" data-tlang="es">Español</button>
+          <button type="button" class="ob-pill" data-tlang="de">Deutsch</button>
+          <button type="button" class="ob-pill" data-tlang="fr">Français</button>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:12.5px;font-weight:800;margin-bottom:8px" data-i18n="engineLabel"></div>
+        <div class="ob-engine-grid">
+          <button type="button" class="ob-choice on" data-eng="subify">
+            <b data-i18n="engSrvTitle"></b>
+            <small data-i18n="engSrvDesc"></small>
+          </button>
+          <button type="button" class="ob-choice" data-eng="auto">
+            <b data-i18n="engByokTitle"></b>
+            <small data-i18n="engByokDesc"></small>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2 -->
+    <section class="ob-step" data-step="2" hidden style="display:grid;gap:16px">
+      <h1 class="ob-title"><span data-i18n="s2TitleA"></span> <span class="ob-hl" data-i18n="s2TitleHl"></span></h1>
+      <p class="ob-desc" data-i18n="s2Desc"></p>
+      <div class="ob-video-demo">
+        <div class="ob-video-bar">
+          <span data-i18n="demoBar"></span>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="ob-pill on" id="obModeDual" style="height:32px;font-size:12px" data-i18n="dualBtn"></button>
+            <button type="button" class="ob-pill" id="obModeSingle" style="height:32px;font-size:12px;background:#2C2C36;color:#FFFDF5" data-i18n="singleBtn"></button>
+          </div>
+        </div>
+        <div class="ob-sub-box">
+          <div class="ob-sub-en" id="obDemoOrig">
+            <button type="button" data-word="Consistency">Consistency</button>
+            <button type="button" data-word="beats">beats</button>
+            <button type="button" data-word="intensity">intensity</button>
+            <button type="button" data-word="every">every</button>
+            <button type="button" data-word="single">single</button>
+            <button type="button" data-word="time">time</button>
+          </div>
+          <div class="ob-sub-fa" id="obDemoTrans"></div>
+        </div>
+        <div class="ob-word-pop" id="obWordPop">
+          <span id="obWordPrompt"></span>
+          <strong id="obWordMeaning"></strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 3 -->
+    <section class="ob-step" data-step="3" hidden style="display:grid;gap:16px">
+      <h1 class="ob-title"><span class="ob-hl" data-i18n="s3TitleHl"></span> <span data-i18n="s3TitleB"></span></h1>
+      <p class="ob-desc" data-i18n="s3Desc"></p>
+      <div class="ob-dub-box">
+        <div class="ob-bar-row"><span style="width:130px" data-i18n="dubVoiceBar"></span><div class="ob-bar-track"><div class="ob-bar-fill" style="width:90%"></div></div><strong>100%</strong></div>
+        <div class="ob-bar-row"><span style="width:130px" data-i18n="origVoiceBar"></span><div class="ob-bar-track"><div class="ob-bar-fill muted" style="width:18%"></div></div><strong>18%</strong></div>
+        <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;border-top:3px solid #000;cursor:pointer">
+          <div>
+            <b style="font-size:13.5px" data-i18n="manualTitle"></b>
+            <div style="font-size:12px;opacity:.75" data-i18n="manualDesc"></div>
+          </div>
+          <input type="checkbox" id="obManualStart" style="width:20px;height:20px;accent-color:#000">
+        </label>
+      </div>
+    </section>
+
+    <!-- STEP 4 -->
+    <section class="ob-step" data-step="4" hidden style="display:grid;gap:16px">
+      <h1 class="ob-title"><span data-i18n="s4TitleA"></span> <span class="ob-hl" data-i18n="s4TitleHl"></span></h1>
+      <p class="ob-desc" data-i18n="s4Desc"></p>
+      <div class="ob-feat-grid">
+        <div class="ob-feat-item"><b data-i18n="f1T"></b><small data-i18n="f1D"></small></div>
+        <div class="ob-feat-item"><b data-i18n="f2T"></b><small data-i18n="f2D"></small></div>
+        <div class="ob-feat-item"><b data-i18n="f3T"></b><small data-i18n="f3D"></small></div>
+        <div class="ob-feat-item"><b data-i18n="f4T"></b><small data-i18n="f4D"></small></div>
+      </div>
+      <div class="ob-actions-end">
+        <a class="ob-btn primary" href="https://www.youtube.com/" target="_blank" rel="noopener" data-i18n="btnYt"></a>
+        <a class="ob-btn" href="https://app.sub-ify.site/?source=extension-onboarding" target="_blank" rel="noopener" data-i18n="btnWeb"></a>
+        <a class="ob-btn" href="options.html" data-i18n="btnOpt"></a>
+      </div>
+    </section>
+
+    <div class="ob-foot">
+      <button type="button" id="obPrev" class="ob-btn" hidden data-i18n="prev"></button>
+      <div style="flex:1"></div>
+      <button type="button" id="obNextBtn" class="ob-btn primary"></button>
+    </div>
+  </div>
+</main>
+<script src="onboarding.js"></script>
+</body>
+</html>

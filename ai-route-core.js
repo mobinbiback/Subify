@@ -280,11 +280,200 @@
 
   // Engine label state for the popup header and the notice under the engine select. It is recomputed on each switch, so
   // leaving Subify Server brings back exactly the Gemini or Custom API text, with nothing left over.
+  function isSubifyTier(id) {
+    const s = String(id || '').trim().toLowerCase();
+    return s === 'subify-pro' || s === 'subify-lite';
+  }
+  function isRealGeminiModel(id) {
+    const s = String(id || '').trim().toLowerCase();
+    return /^gemini-/.test(s) && !isSubifyTier(s);
+  }
+  function formatFilmPrice(tierInfo, lang) {
+    const l = String(lang || 'fa').split('-')[0].toLowerCase();
+    let pFilm = Number(tierInfo && tierInfo.price_toman_per_film);
+    if (!(isFinite(pFilm) && pFilm > 0)) {
+      const p1k = Number(tierInfo && tierInfo.price_toman_per_1k_lines);
+      if (isFinite(p1k) && p1k > 0) pFilm = p1k * 1.35;
+    }
+    if (!(isFinite(pFilm) && pFilm > 0)) return '';
+    const exactFilm = Math.max(1000, Math.round(pFilm / 1000) * 1000);
+    if (l === 'fa') return 'هر فیلم معمولی: ' + exactFilm.toLocaleString('fa-IR') + ' تومان';
+    if (l === 'ar') return 'الفيلم العادي: ' + exactFilm.toLocaleString('ar') + ' تومان';
+    return 'Typical movie: ' + exactFilm.toLocaleString('en-US') + ' Toman';
+  }
+  function formatShortFilmPrice(tierInfo, lang) {
+    const l = String(lang || 'fa').split('-')[0].toLowerCase();
+    let pFilm = Number(tierInfo && tierInfo.price_toman_per_film);
+    if (!(isFinite(pFilm) && pFilm > 0)) {
+      const p1k = Number(tierInfo && tierInfo.price_toman_per_1k_lines);
+      if (isFinite(p1k) && p1k > 0) pFilm = p1k * 1.35;
+    }
+    if (!(isFinite(pFilm) && pFilm > 0)) return '';
+    const exactFilm = Math.max(1000, Math.round(pFilm / 1000) * 1000);
+    if (l === 'fa') return 'هر فیلم ' + exactFilm.toLocaleString('fa-IR') + ' ت';
+    if (l === 'ar') return exactFilm.toLocaleString('ar') + ' ت/فيلم';
+    return exactFilm.toLocaleString('en-US') + ' T/movie';
+  }
+  function formatTierLabel(tierInfo, lang) {
+    const l = String(lang || 'fa').split('-')[0].toLowerCase();
+    const id = String((tierInfo && (tierInfo.id || tierInfo.model)) || 'subify-pro').toLowerCase();
+    const base = id === 'subify-lite' ? 'Subify Lite' : 'Subify Pro';
+    const price = formatShortFilmPrice(tierInfo, l);
+    return price ? (base + ' · ' + price) : base;
+  }
+
+  // V5.2 Zero-token SDH pre-cleaner, Persian SubSource post-processor & full-file Proper Noun harvester
+  function isMostlyPersian(text) {
+    const clean = String(text || '').replace(/<[^>]+>|https?:\/\/\S+|\{\s*tone\s*:[^}]+\}/gi, ' ');
+    const faHits = clean.match(/[\u0600-\u06FF]/g) || [];
+    const latHits = clean.match(/[A-Za-z]/g) || [];
+    const tot = faHits.length + latHits.length;
+    if (tot < 6) return false;
+    return (faHits.length / tot) > 0.58;
+  }
+  function cleanSdhSource(text) {
+    const rawLines = String(text == null ? '' : text).replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+    const kept = [];
+    let dashCount = 0;
+    for (let i = 0; i < rawLines.length; i++) {
+      let t = rawLines[i].trim();
+      if (!t || /^\d{1,2}:\d{2}:\d{2}[,.]\d{3}\s*-->/.test(t)) continue;
+      t = t.replace(/\{\\[^}]*\}/g, '');
+      if (/^[-–—]\s*/.test(t)) dashCount++;
+      t = t.replace(/\[[^\]]{1,80}\]/g, '');
+      t = t.replace(/\((?:[^()]{0,45}\b(?:music|song|singing|sighs?|sighing|laughs?|laughing|laughter|chuckles?|cheering|cheers?|applause|groans?|gasps?|snorts?|screams?|screaming|shouts?|shouting|whispers?|whispering|crying|sobs?|coughs?|coughing|sniffling|barking|hooting|hoots?|growls?|roars?|panting|grunts?|giggles?|yells?|wind|thunder|door|footsteps|indistinct|chatter|murmuring|crowd|bell|whistle|horn|siren|train|engine|creaking|banging|knocking|clapping|rustling|screeching|beeping|ringing)[^()]{0,35})\)/gi, '');
+      t = t.replace(/<(i|b|u)>\s*<\/\1>/gi, '');
+      t = t.replace(/[ \t]{2,}/g, ' ').trim();
+      if (!t || /^[-–—\s·•]+$/.test(t)) continue;
+      kept.push(t);
+    }
+    if (!kept.length) return '';
+    if (kept.length === 1 && dashCount >= 2) kept[0] = kept[0].replace(/^[-–—]\s*/, '').trim();
+    return kept.join('\n');
+  }
+  function sanitizePersianLine(original, translated, targetLang) {
+    let clean = String(translated == null ? '' : translated).replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+    if (!clean) return '';
+    clean = clean.replace(/^\[SHORT\]\s*/i, '').replace(/\{\\[^}]*\}/g, '');
+    clean = clean.replace(/<(i|b|u)>\s+/gi, '<$1>').replace(/\s+<\/(i|b|u)>/gi, '</$1>');
+    clean = clean.replace(/([\u0600-\u06FF\u200C]+)\s*\/\s*([\u0600-\u06FF\u200C]+)/g, '$1');
+    if ((!targetLang || targetLang === 'fa') && String(original || '').indexOf('(') === -1) {
+      clean = clean.replace(/\s*\([A-Za-z0-9\s,.\-']{2,40}\)/g, '');
+    }
+    const origCleaned = cleanSdhSource(original || '').split('\n').filter(Boolean);
+    let origDashCount = 0;
+    for (let oi = 0; oi < origCleaned.length; oi++) { if (/^[-–—]\s*\S/.test(origCleaned[oi])) origDashCount++; }
+    const outLines = [];
+    for (const rawL of clean.split('\n')) {
+      let t = rawL.trim();
+      if (!t || /^(?:<(?:i|b|u)>)?\s*[-–—]+\s*(?:<\/(?:i|b|u)>)?$/i.test(t)) continue;
+      t = t.replace(/^(<(?:i|b|u)>)?[-–—]\s*(?![0-9۰-۹])/i, '$1- ');
+      outLines.push(t);
+    }
+    if (!outLines.length) return '';
+    if (outLines.length === 1 && origDashCount < 2) {
+      outLines[0] = outLines[0].replace(/^(<(?:i|b|u)>)?-\s+/i, '$1');
+    } else if (origDashCount >= 2 && outLines.length >= 2) {
+      for (let di = 0; di < outLines.length; di++) {
+        if (!/^(?:<(?:i|b|u)>)?-\s+/i.test(outLines[di])) outLines[di] = outLines[di].replace(/^(<(?:i|b|u)>)?/i, '$1- ');
+      }
+    }
+    if (!targetLang || targetLang === 'fa') {
+      let openG = false;
+      const zwnjPairs = [
+        ['میری', 'می\u200Cری'], ['میشی', 'می\u200Cشی'], ['میده', 'می\u200Cده'],
+        ['میگه', 'می\u200Cگه'], ['میشه', 'می\u200Cشه'], ['میرم', 'می\u200Cرم'],
+        ['میره', 'می\u200Cره'], ['میریم', 'می\u200Cریم'], ['میرن', 'می\u200Cرن'],
+        ['میشم', 'می\u200Cشم'], ['میشیم', 'می\u200Cشیم'], ['میشن', 'می\u200Cشن'],
+        ['میدونم', 'می\u200Cدونم'], ['نمیدونم', 'نمی\u200Cدونم'],
+        ['میخوام', 'می\u200Cخوام'], ['نمیخوام', 'نمی\u200Cخوام'],
+        ['میخوای', 'می\u200Cخوای'], ['میخواد', 'می\u200Cخواد'], ['چیکار', 'چی\u200Cکار']
+      ];
+      for (let li = 0; li < outLines.length; li++) {
+        let ln = outLines[li];
+        ln = ln.replace(/\u06C0|\u0647\u0654/g, 'ه\u200Cی');
+        ln = ln.replace(/»\u200C?ـ?ه(?=$|[\s.!؟،,:;]|<\/[ibu]>)/g, '» هست');
+        ln = ln.replace(/ـ(?=ه(?:\s|$|[.!؟،]))/g, '');
+        if (openG && /^(?:<(?:i|b|u)>)?(?:-\s+)?«/i.test(ln)) ln = ln.replace(/^((?:<(?:i|b|u)>)?(?:-\s+)?)«\s*/i, '$1');
+        const nOpen = (ln.match(/«/g) || []).length, nClose = (ln.match(/»/g) || []).length;
+        if (nOpen > nClose) openG = true; else if (nClose >= nOpen && nClose > 0) openG = false;
+        ln = ln.replace(/^((?:<(?:i|b|u)>)?(?:-\s+)?«?\s*)اره(?=(?:[،,.!؟?»]|<\/(?:i|b|u)>|$))/i, '$1آره');
+        for (let zi = 0; zi < zwnjPairs.length; zi++) {
+          const rxZ = new RegExp('(^|[^\\u0621-\\u065F\\u0670-\\u06D3\\u200C])' + zwnjPairs[zi][0] + '(?=$|[^\\u0621-\\u065F\\u0670-\\u06D3\\u200C])', 'g');
+          ln = ln.replace(rxZ, '$1' + zwnjPairs[zi][1]);
+        }
+        ln = ln.replace(/([^\.])\.(\s*(?:»|<\/(?:i|b|u)>)*\s*)$/i, '$1$2');
+        outLines[li] = ln.trim();
+      }
+    }
+    return outLines.filter(Boolean).join('\n').trim();
+  }
+  const ENTITY_STOP = {
+    the:1,this:1,that:1,these:1,those:1,there:1,their:1,they:1,them:1,then:1,than:1,when:1,where:1,what:1,which:1,who:1,why:1,how:1,
+    you:1,your:1,yes:1,yeah:1,yep:1,nope:1,not:1,now:1,never:1,nothing:1,nobody:1,well:1,wait:1,watch:1,look:1,listen:1,let:1,like:1,
+    just:1,keep:1,know:1,come:1,can:1,could:1,did:1,does:1,done:1,are:1,was:1,were:1,will:1,would:1,should:1,must:1,might:1,have:1,has:1,had:1,
+    here:1,she:1,his:1,her:1,him:1,its:1,our:1,and:1,but:1,because:1,before:1,after:1,about:1,again:1,all:1,almost:1,also:1,always:1,another:1,
+    any:1,anyone:1,anything:1,anyway:1,back:1,been:1,better:1,best:1,good:1,great:1,hello:1,hey:1,whoa:1,wow:1,okay:1,alright:1,sure:1,right:1,
+    sorry:1,please:1,thank:1,thanks:1,welcome:1,goodbye:1,bye:1,stop:1,start:1,stay:1,still:1,some:1,someone:1,something:1,take:1,tell:1,think:1,
+    time:1,today:1,tonight:1,tomorrow:1,too:1,very:1,want:1,way:1,with:1,without:1,really:1,actually:1,maybe:1,only:1,even:1,ever:1,every:1,
+    everyone:1,everything:1,first:1,last:1,next:1,one:1,two:1,three:1,four:1,five:1,get:1,got:1,give:1,going:1,gonna:1,gotta:1,make:1,made:1,
+    more:1,most:1,much:1,many:1,need:1,nice:1,once:1,put:1,run:1,said:1,say:1,see:1,shut:1,sit:1,stand:1,talk:1,try:1,turn:1,use:1,walk:1,work:1,
+    sir:1,miss:1,mister:1,mrs:1,madam:1,lord:1,lady:1,mom:1,mum:1,dad:1,mother:1,father:1,brother:1,sister:1,boy:1,girl:1,man:1,men:1,woman:1,
+    people:1,guys:1,kids:1,friends:1,dont:1,doesnt:1,didnt:1,cant:1,couldnt:1,wont:1,wouldnt:1,isnt:1,arent:1,wasnt:1,youre:1,thats:1,theres:1,
+    whats:1,whos:1,lets:1,hes:1,shes:1,aye:1,dear:1,mate:1,professor:1,doctor:1,captain:1,detective:1,agent:1,officer:1,king:1,queen:1
+  };
+  function extractRecurringEntities(allLines, maxItems) {
+    if (!Array.isArray(allLines) || !allLines.length) return [];
+    const cap = Math.max(10, Math.min(60, Number(maxItems) || 45));
+    const counts = {}, midHits = {}, displayForm = {}, phraseCounts = {}, phraseForm = {};
+    for (let i = 0; i < allLines.length; i++) {
+      const raw = typeof allLines[i] === 'object' && allLines[i] !== null ? String(allLines[i].text || '') : String(allLines[i] || '');
+      const cleaned = cleanSdhSource(raw).replace(/<[^>]+>/g, ' ');
+      if (!cleaned) continue;
+      let pm;
+      const pRx = /\b([A-Z][a-zA-Z'’-]{2,}(?:-[A-Z][a-zA-Z'’-]{1,})+(?:\s+[A-Z][a-zA-Z'’-]{2,})?|[A-Z][a-zA-Z'’-]{2,}\s+[A-Z][a-zA-Z'’-]{2,})\b/g;
+      while ((pm = pRx.exec(cleaned)) !== null) {
+        const ph = pm[1].replace(/['’]s$/i, '').trim();
+        const parts = ph.split(/\s+/);
+        const low0 = parts[0].toLowerCase().replace(/[^a-z]/g, '');
+        const lowLast = parts[parts.length - 1].toLowerCase().replace(/[^a-z]/g, '');
+        if (ENTITY_STOP[low0] && ENTITY_STOP[lowLast]) continue;
+        if (parts.length === 2 && ENTITY_STOP[low0] && !/^(professor|doctor|captain|detective|agent|lord|lady|king|queen|sir|madam)$/i.test(low0)) continue;
+        const pk = ph.toLowerCase();
+        phraseCounts[pk] = (phraseCounts[pk] || 0) + 1;
+        if (!phraseForm[pk]) phraseForm[pk] = ph;
+      }
+      let wm;
+      const wRx = /\b([A-Z][a-z]{2,}(?:[-'][A-Za-z]{2,})?)\b/g;
+      while ((wm = wRx.exec(cleaned)) !== null) {
+        const tok = wm[1].replace(/['’]s$/i, '').trim();
+        if (tok.length < 3) continue;
+        const norm = tok.toLowerCase().replace(/[^a-z]/g, '');
+        if (norm.length < 3 || ENTITY_STOP[norm]) continue;
+        const before = cleaned.slice(Math.max(0, wm.index - 4), wm.index);
+        const isStart = (wm.index === 0) || /(?:^|[\n.!?—–-]\s*|["'«]\s*)$/.test(before);
+        counts[norm] = (counts[norm] || 0) + 1;
+        if (!isStart) midHits[norm] = (midHits[norm] || 0) + 1;
+        if (!displayForm[norm]) displayForm[norm] = tok;
+      }
+    }
+    const scored = [];
+    Object.keys(phraseCounts).forEach(pk => { if (phraseCounts[pk] >= 2) scored.push({ name: phraseForm[pk], score: phraseCounts[pk] * 3 + 5 }); });
+    Object.keys(counts).forEach(k => { const c = counts[k], m = midHits[k] || 0; if (c >= 2 && (m >= 1 || c >= 3)) scored.push({ name: displayForm[k], score: c + m * 2 }); });
+    scored.sort((a, b) => b.score - a.score);
+    const out = [], seen = {};
+    for (let i = 0; i < scored.length && out.length < cap; i++) {
+      const lw = scored[i].name.toLowerCase();
+      if (!seen[lw]) { seen[lw] = true; out.push(scored[i].name); }
+    }
+    return out;
+  }
+
   function engineView(engine) {
-    const v = String(engine || 'auto');
-    if (v === 'auto') return { badge: 'خودکار', hint: 'خودکار: اول OpenRouter، سپس OpenAI و بعد Gemini؛ فقط سرویسی که کلید دارد استفاده می‌شود.', model: false };
-    if (v === 'subify') return { badge: ENGINE_NAME.subify, hint: 'موتور انتخاب‌شده: Subify Server. ترجمه با اعتبار کیف پول Subify انجام می‌شود؛ کلید خودت لازم نیست.', model: true };
-    return { badge: ENGINE_NAME[v] || 'خودکار', hint: 'موتور انتخاب‌شده: ' + (ENGINE_NAME[v] || v) + '. فقط همان سرویس برای ترجمه استفاده می‌شود.', model: false };
+    const v = String(engine || 'subify');
+    if (v === 'auto') return { badge: 'خودکار', hint: 'توجه: در حالت خودکار از کلیدهای شخصی شما (BYOK) استفاده می‌شود. برای مسیر بدون کلید، Subify Server را انتخاب کن.', model: false };
+    if (v === 'subify') return { badge: ENGINE_NAME.subify, hint: 'مسیر پیشنهادی: Subify Server (Pro / Lite) با کیف پول شما — نیازی به کلید شخصی نیست.', model: true };
+    return { badge: ENGINE_NAME[v] || 'BYOK', hint: 'توجه: با انتخاب ' + (ENGINE_NAME[v] || v) + ' از مسیر Subify Server خارج می‌شوید و کلید شخصی خودتان لازم است.', model: false };
   }
 
   // Subtitle batch planner, ported from sfy-batch.js. cues: [{ id, text }] in order. costOf(cues) gives the estimated micro-toman
@@ -465,6 +654,7 @@
     hasKey, orderFor, needsSubifyEngine, failureFor, freeFailure, byteLength, messagesOf, fitTo, prepare, route,
     MICRO_PER_TOMAN, LOW_TOMAN, SAMPLE_LINES, SAMPLE_CHARS, FORMULA_FA,
     formatToman, numOrDefault: numOr, tomanPrices, jobToman, jobMicro, estimateTokens, minuteToman, priceLabel, balanceMicro, pickRow,
+    isSubifyTier, isRealGeminiModel, formatFilmPrice, formatShortFilmPrice, formatTierLabel, isMostlyPersian, cleanSdhSource, sanitizePersianLine, extractRecurringEntities,
     engineView, groupCues, planNextBatch, mergeFragments, splitTranslation,
     oneLine, subtitleLines, parseIdLines, attachTexts,
     CHAT_HISTORY_MAX, CHAT_HISTORY_CHARS, CHAT_MAX_TOKENS, chatWindow, chatSystem

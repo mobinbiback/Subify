@@ -14,7 +14,7 @@
 @font-face{font-family:"EstedadUI";src:url("fonts/Estedad-Regular.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"EstedadUI";src:url("fonts/Estedad-Medium.ttf") format("truetype");font-weight:500 800;font-style:normal;font-display:swap}
 :root{color-scheme:dark;--bg:#07070A;--surface:#0E0D14;--surface2:#171f2e;--surface3:#0d1219;--border:#1E1C28;--ink:#f5f7fa;--muted:#aab3c2;--accent:#7c5cff;--accent-soft:#201b3b;--green:#25d8a0;--red:#ff6b7a;--warning:#e6b866;--warning-bg:#2b2414;--danger-bg:#2b171b;--shadow:0 16px 44px rgba(0,0,0,.34)}
-:root[data-theme="light"]{color-scheme:light;--bg:#F6F4F9;--surface:#FFFFFF;--surface2:#f8f9fc;--surface3:#f1f3f8;--border:#E4E1EC;--ink:#171a23;--muted:#586174;--accent:#5446d8;--accent-soft:#efedff;--green:#158a63;--red:#d94a59;--warning:#8b6326;--warning-bg:#fff8e9;--danger-bg:#fff1f2;--shadow:0 8px 24px rgba(25,30,50,.055)}
+:root[data-theme="light"]{color-scheme:light;--bg:#f4f6fa;--surface:#ffffff;--surface2:#f8f9fc;--surface3:#f1f3f8;--border:#E4E1EC;--ink:#171a23;--muted:#586174;--accent:#5446d8;--accent-soft:#efedff;--green:#158a63;--red:#d94a59;--warning:#8b6326;--warning-bg:#fff8e9;--danger-bg:#fff1f2;--shadow:0 8px 24px rgba(25,30,50,.055)}
 *{box-sizing:border-box}html{scroll-behavior:smooth}html,body{margin:0;padding:0}body{background:var(--bg);color:var(--ink);font:14px/1.75 "VazirUI",sans-serif;-webkit-font-smoothing:antialiased}.wrap{max-width:980px;margin:auto;padding:34px 28px 72px}
 header{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:4px 0 22px;border-bottom:1px solid var(--border)}header>div:first-child{min-width:0}h1{margin:0;color:var(--ink);font:700 27px/1 "EstedadUI","VazirUI",sans-serif;letter-spacing:-.02em}header p{margin:6px 0 0;color:var(--muted);font-size:12px}header .header-actions{display:flex;align-items:center;gap:8px}.theme-btn{width:38px;height:38px;padding:0;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--ink);font-size:16px;cursor:pointer;transition:.15s}.theme-btn:hover{border-color:var(--accent);transform:translateY(-1px)}header .badge{padding:6px 11px;border:1px solid var(--border);border-radius:999px;background:var(--surface);font-size:11px;color:var(--muted);white-space:nowrap}
 .section{margin-top:26px}.section h2{display:flex;align-items:center;gap:8px;margin:0 0 10px;color:var(--ink);font:700 13px/1.4 "EstedadUI","VazirUI",sans-serif}.section h2:before{content:"";width:3px;height:14px;border-radius:99px;background:var(--accent)}
@@ -28,7 +28,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:24px;pa
 
 /* SUBIFY UI/UX REFRESH — visual-only layer. */
 :root{--bg:#07070A;--surface:#0E0D14;--surface2:#151c26;--surface3:#0c1118;--border:#1E1C28;--ink:#f5f7fa;--muted:#aab3c2;--accent:#7c5cff;--accent-ink:#b4a6ff;--accent-soft:#18152e;--green:#32d6a0;--red:#ff6878;--warning:#d6b46a;--warning-bg:#17140d;--danger-bg:#241115;--shadow:0 18px 50px rgba(0,0,0,.24)}
-:root[data-theme="light"]{--bg:#F6F4F9;--surface:#FFFFFF;--surface2:#f4f5f9;--surface3:#eceef4;--border:#E4E1EC;--ink:#161a24;--muted:#586174;--accent:#5446d8;--accent-ink:#5446d8;--accent-soft:#f0edff;--green:#0f6e52;--red:#b8323f;--warning:#8b6326;--warning-bg:#fff8e9;--danger-bg:#fff1f2;--shadow:0 14px 34px rgba(30,30,60,.08)}
+:root[data-theme="light"]{--bg:#f4f6fa;--surface:#ffffff;--surface2:#f4f5f9;--surface3:#eceef4;--border:#E4E1EC;--ink:#161a24;--muted:#586174;--accent:#5446d8;--accent-ink:#5446d8;--accent-soft:#f0edff;--green:#0f6e52;--red:#b8323f;--warning:#8b6326;--warning-bg:#fff8e9;--danger-bg:#fff1f2;--shadow:0 14px 34px rgba(30,30,60,.08)}
 body{font-family:"VazirUI",sans-serif;background:radial-gradient(circle at 50% -10%,color-mix(in srgb,var(--accent) 8%,transparent),transparent 32%),var(--bg);color:var(--ink)}
 .wrap{max-width:1000px;padding:34px 28px 72px}
 header{padding:4px 0 22px;border-bottom:1px solid var(--border)}
@@ -161,7 +161,7 @@ input[type=checkbox]{width:18px!important;height:18px!important;min-height:0!imp
 .subify-site-link{display:inline-flex;align-items:center;gap:7px;margin-top:18px;color:var(--muted)!important;text-decoration:none;font-size:11px;opacity:.82;transition:.18s ease}
 .subify-site-link:hover{color:var(--accent)!important;opacity:1}
 </style>
-<link rel="stylesheet" href="starfield.css"/><style id="sfy-sky">html:not([data-theme="light"]){background:radial-gradient(ellipse at 50% -10%,#1B2735,#090A0F) fixed!important}html[data-theme="light"]{background:#fafafa!important}body{background:transparent!important;isolation:isolate}body>.sfy-stars{z-index:-1}</style><style id="sfy-dash">
+<link rel="stylesheet" href="starfield.css"/><style id="sfy-dash">
 /* SUBIFY EXTENSION MANAGEMENT PANEL — layout + navigation (spec 21, 22, 51, 54).
    Same tokens, glass cards and fonts as the rest of the options page; only the structure changes. */
 .wrap{max-width:1180px!important}
@@ -320,8 +320,9 @@ html:not([lang="fa"]):not([lang="ar"]) body,html:not([lang="fa"]):not([lang="ar"
 .wn-support{background:transparent;border:1px solid rgba(255,255,255,.22)}
 </style>
 <link rel="stylesheet" href="options.css"/>
+<link rel="stylesheet" href="sfy-v3-redesign.css"/>
 </head>
-<body><div class="sfy-stars" aria-hidden="true"><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i></div>
+<body class="sfy-options-v3"><div class="sfy-stars" aria-hidden="true"><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i></div>
 <main class="wrap">
 <header>
   <div><h1>Subify lite</h1><p>پنل مدیریت افزونه · حساب، وضعیت، آمار و تنظیمات</p></div>
@@ -330,10 +331,11 @@ html:not([lang="fa"]):not([lang="ar"]) body,html:not([lang="fa"]):not([lang="ar"
 
 <div class="dash-layout">
   <nav class="dash-nav" aria-label="بخش‌های پنل">
-    <a href="#dashboard" data-nav="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>خانه</span></a>
     <a href="#settings" data-nav="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>تنظیمات</span></a>
+    <a href="#account" data-nav="account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>حساب و کیف پول</span></a>
     <a href="#learning" data-nav="learning"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span>یادگیری</span></a>
-    <a href="#account" data-nav="account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>حساب و پشتیبانی</span></a>
+    <a href="onboarding.html" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4"/><circle cx="12" cy="17.5" r=".8"/></svg><span>راهنمای تعاملی</span></a>
+    <a href="#dashboard" data-nav="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>خانه (آمار)</span></a>
   </nav>
 
   <div class="dash-main">
@@ -375,19 +377,20 @@ html:not([lang="fa"]):not([lang="ar"]) body,html:not([lang="fa"]):not([lang="ar"
             <button type="button" class="engine-card" id="enginePersonal" aria-pressed="false"><b>کلید API شخصی</b><small>با کلید خودت ترجمه می‌شود (Gemini، OpenRouter، OpenAI یا سرویس سفارشی). از کیف پول چیزی کم نمی‌شود.</small><span class="bento-pill">در حال استفاده</span></button>
           </div>
         <p id="freeAiNote" class="notice" role="note">Subify Server: در حال بررسی…</p>
-        <div class="key-guide">
-          <h4>کلید Gemini رو بگیر (رایگان، حدود ۳ دقیقه)</h4>
-          <ol>
-            <li>این صفحه رو باز کن و با حساب گوگلت وارد شو: <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com/app/apikey</a></li>
-            <li>روی Create API key بزن. اگه پرسید پروژه می‌خوای، یه پروژهٔ جدید انتخاب کن.</li>
-            <li>کلید رو کپی کن و توی کادر Gemini بالا بذار.</li>
-            <li>«ذخیره کلیدها» رو بزن.</li>
-          </ol>
-          <p class="key-guide-note">کلید Gemini برای همه‌چیز لازمه: زیرنویس، دوبله، واژه‌نامه و ترجمهٔ زنده. پلن رایگان سقف درخواست داره؛ اگه خطای quota دیدی، یه دقیقه صبر کن.</p>
-          <p class="key-guide-note">OpenRouter و OpenAI اختیاری‌ان. اگه کلید داری، همون کادرها رو پر کن.</p>
+        <div id="optSubifyTiers" class="engine-choice" style="margin-top:10px">
+          <button type="button" class="engine-card is-on" id="optTierPro" data-opt-tier="subify-pro" aria-pressed="true"><b>Subify Pro (پیشنهادی)</b><small>کیفیت سینمایی · <span id="optTierProPrice">در حال دریافت…</span></small><span class="bento-pill">انتخاب‌شده</span></button>
+          <button type="button" class="engine-card" id="optTierLite" data-opt-tier="subify-lite" aria-pressed="false"><b>Subify Lite</b><small>سریع و اقتصادی · <span id="optTierLitePrice">در حال دریافت…</span></small><span class="bento-pill">انتخاب‌شده</span></button>
         </div>
           <div class="engine-personal" id="api-keys" hidden>
-        <div class="notice">کلیدها فقط روی همین دستگاه (Storage محلی مرورگر) ذخیره می‌شن و جز به همان سرویسی که انتخاب کردی ارسال نمی‌شن. مدل هر سرویس از تب «ترجمه» در پاپ‌آپ انتخاب می‌شه.</div>
+        <div class="key-guide" style="margin-bottom:12px">
+          <h4>راهنمای دریافت کلید شخصی Gemini (اختیاری)</h4>
+          <ol>
+            <li>وارد صفحه کلید گوگل شوید: <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com/app/apikey</a></li>
+            <li>روی Create API key بزنید و کلید را در کادر Gemini زیر ذخیره کنید (نیازمند VPN خارج از ایران).</li>
+          </ol>
+          <p class="key-guide-note">اگر از Subify Server استفاده می‌کنید، هیچ کلید شخصی لازم نیست.</p>
+        </div>
+                <div class="notice">کلیدها فقط روی همین دستگاه (Storage محلی مرورگر) ذخیره می‌شن و جز به همان سرویسی که انتخاب کردی ارسال نمی‌شن. مدل هر سرویس از تب «ترجمه» در پاپ‌آپ انتخاب می‌شه.</div>
         <div class="grid" style="margin-top:12px">
           <div class="field wide"><label for="pk-gemini">Gemini API Key</label><input id="pk-gemini" type="password" placeholder="کلید Gemini" autocomplete="off"><div class="hint">نکته مهم: برای استفاده از Gemini، IP شما باید بدون نشتی (IP Leak) باشد.</div></div>
           <div class="field wide"><label for="pk-openrouter">OpenRouter API Key</label><input id="pk-openrouter" type="password" placeholder="کلید OpenRouter" autocomplete="off"></div>
@@ -432,24 +435,24 @@ html:not([lang="fa"]):not([lang="ar"]) body,html:not([lang="fa"]):not([lang="ar"
           </div>
         </div></details>
         <details class="card bento-card fold" open id="translate"><summary><h3 class="bento-title">دوبله هوشمند</h3><span class="fold-chev" aria-hidden="true"></span></summary><div class="fold-body">
-        <p class="notice bento-note">اگر کلید Gemini خودت را داری، دوبله با همان کلید انجام می‌شود و از کیف پول کم نمی‌شود. بدون کلید Gemini، دوبله از سرور Subify انجام می‌شود و طبق قیمت تعیین‌شده از کیف پول حساب می‌شود.</p>
+        <p class="notice bento-note">دوبله هوشمند با کیف پول Subify به‌صورت خودکار کار می‌کند و نیازی به کلید یا تنظیم اضافه ندارد.</p>
           <div class="grid">
-        <div class="field"><label for="engine">موتور دوبله</label><select id="engine"><option value="live">Live Translate</option><option value="chunked">Chunked fallback</option></select></div>
         <div class="field"><label for="lrnNative">زبان بومی من</label>
             <select id="lrnNative"><option value="fa">فارسی</option><option value="en">انگلیسی</option><option value="ar">عربی</option><option value="tr">ترکی</option><option value="es">اسپانیایی</option><option value="fr">فرانسوی</option><option value="de">آلمانی</option><option value="it">ایتالیایی</option><option value="pt">پرتغالی</option><option value="ru">روسی</option><option value="ja">ژاپنی</option><option value="ko">کره‌ای</option><option value="zh">چینی</option><option value="hi">هندی</option></select>
             <div class="hint">زیرنویس، دوبله و توضیح گرامر به این زبان ترجمه می‌شن.</div></div>
-        <details class="field wide adv-box"><summary>تنظیمات پیشرفته: مدل‌ها و زمان ضبط</summary><div class="grid">
-        <div class="field"><label for="liveModel">مدل Live</label><select id="liveModel"><option value="gemini-3.5-live-translate-preview">gemini-3.5-live-translate-preview</option></select></div>
+        <div class="field"><label for="subtitleDomain">حوزه‌ی ویدیو برای ترجمه</label><select id="subtitleDomain"><option value="general">عمومی</option><option value="software">مهندسی نرم‌افزار</option><option value="medicine">پزشکی</option><option value="law">حقوق</option><option value="slang">عامیانه و اسلنگ</option></select></div>
+        <details class="field wide adv-box"><summary>تنظیمات پیشرفته (کلید شخصی Gemini)</summary><div class="grid">
+        <div class="field"><label for="engine">موتور دوبله (کلید شخصی)</label><select id="engine"><option value="live">Gemini Live (با کلید شخصی Gemini)</option><option value="chunked">Chunked fallback</option></select></div>
+        <div class="field"><label for="liveModel">مدل Live</label><select id="liveModel"><option value="gemini-4-live-translate">gemini-4-live-translate (پیشرفته · حفظ صدای گوینده)</option><option value="gemini-4-live">gemini-4-live (گفتار به گفتار نسل ۴)</option><option value="gemini-3.8-live">gemini-3.8-live (سریع و روان)</option><option value="gemini-3.5-live-translate-preview">gemini-3.5-live-translate-preview</option></select></div>
         <div class="field"><label for="liveVoice">صدای Live</label><select id="liveVoice"><option value="auto">Auto، هماهنگ با گوینده</option><option value="Charon">Charon</option><option value="Puck">Puck</option><option value="Fenrir">Fenrir</option><option value="Orus">Orus</option><option value="Leda">Leda</option><option value="Kore">Kore</option><option value="Aoede">Aoede</option><option value="Zephyr">Zephyr</option></select></div>
-        <div class="field"><label for="sttModel">مدل تشخیص (STT)</label><select id="sttModel"><option value="gemini-3.5-flash">gemini-3.5-flash (پیش‌فرض)</option><option value="gemini-3-flash">gemini-3-flash</option><option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option></select><div class="hint">پیش‌فرض روی gemini-3.5-flash قرار دارد.</div></div>
-        <div class="field"><label for="ttsModel">مدل صدا (TTS)</label><select id="ttsModel"><option value="gemini-3.1-flash-tts-preview">gemini-3.1-flash-tts-preview (پیش‌فرض)</option></select><div class="hint">پیش‌فرض روی gemini-3.1-flash-tts-preview قرار دارد.</div></div>
+        <div class="field"><label for="sttModel">مدل تشخیص (STT)</label><select id="sttModel"><option value="gemini-transcribe-1">gemini-transcribe-1 (تخصصی STT)</option><option value="gemini-transcribe">gemini-transcribe</option><option value="gemini-3.5-transcribe-live">gemini-3.5-transcribe-live (زنده)</option><option value="gemini-3.5-flash">gemini-3.5-flash</option><option value="gemini-3-flash">gemini-3-flash</option><option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option></select><div class="hint">پیش‌فرض روی gemini-3.5-flash قرار دارد.</div></div>
+        <div class="field"><label for="ttsModel">مدل صدا (TTS)</label><select id="ttsModel"><option value="gemini-3.8-flash-tts">gemini-3.8-flash-tts (جدید · طبیعی و بااحساس)</option><option value="gemini-3.8-flash-lite-tts">gemini-3.8-flash-lite-tts (سریع و سبک)</option><option value="gemini-3.1-flash-tts-preview">gemini-3.1-flash-tts-preview</option></select><div class="hint">پیش‌فرض روی gemini-3.1-flash-tts-preview قرار دارد.</div></div>
         <div class="field"><label for="recordMaxSeconds">حداکثر ضبط، دقیقه</label><input id="recordMaxSeconds" type="number" min="5" max="240" step="5"></div>
         </div></details>
         <div class="field check"><input id="autoFallback" type="checkbox"><label for="autoFallback">اگر Live در دسترس نبود، خودکار به Chunked برود</label></div>
         <div class="field check"><input id="recordSession" type="checkbox"><label for="recordSession">جلسهٔ دوبله برای خروجی ذخیره شود</label></div>
         <div class="field check wide"><input id="skipPersian" type="checkbox"><label for="skipPersian">اگر منبع فارسی است، دوبله انجام نشود</label></div>
         <div class="field wide"><label for="skipLangs">زبان‌هایی که بلدی (کد، جدا با ویرگول، مثلاً en, es). دوبله نمی‌شوند.</label><input id="skipLangs" type="text" dir="ltr" placeholder="en, es"></div>
-        <div class="field"><label for="subtitleDomain">حوزه‌ی ویدیو برای ترجمه</label><select id="subtitleDomain"><option value="general">عمومی</option><option value="software">مهندسی نرم‌افزار</option><option value="medicine">پزشکی</option><option value="law">حقوق</option><option value="slang">عامیانه و اسلنگ</option></select></div>
         <div class="actions wide dash-actions-row"><button id="saveBtn" class="primary" type="button">ذخیره تنظیمات</button><span id="saved" class="saved">ذخیره شد</span></div>
           </div>
         </div></details>
@@ -530,7 +533,7 @@ html:not([lang="fa"]):not([lang="ar"]) body,html:not([lang="fa"]):not([lang="ar"
         </div>
         <a class="mh-cta" id="mhTopup" href="https://my.sub-ify.site/?source=extension" target="_blank" rel="noopener">شارژ کیف پول</a>
         <div class="mh-prices">
-          <div class="mh-prices-head"><span>مدل</span><span>هزینه هر دقیقه</span></div>
+          <div class="mh-prices-head"><span>مدل</span><span>تعرفه هر فیلم معمولی</span></div>
           <div id="mhPriceRows"><small class="hint">در حال خواندن…</small></div>
         </div>
       </div>
@@ -646,10 +649,10 @@ html:not([lang="fa"]):not([lang="ar"]) body,html:not([lang="fa"]):not([lang="ar"
       <h2 id="wnTitle">افزونه با موفقیت به‌روزرسانی شد</h2>
       <h3>تغییرات این نسخه</h3>
       <ul class="wn-list">
-        <li><b>رابط کاربری هفت‌زبانه</b><span>پاپ‌آپ، تنظیمات و صفحه‌های هوش مصنوعی حالا به فارسی، انگلیسی، عربی، اسپانیایی، ترکی، فرانسوی و آلمانی هستند.</span></li>
-        <li><b>پاپ‌آپ تازه‌تر</b><span>طراحی شیشه‌ای و بدون فضای خالی پایین. همهٔ تب‌ها بدون اسکرول جا می‌شوند.</span></li>
-        <li><b>تنظیمات ساده‌تر</b><span>پنج بخش: خانه، ترجمه و دوبله، یادگیری، کلیدها و سرویس‌ها، حساب و پشتیبانی.</span></li>
-        <li><b>ورود و تیکت</b><span>ورود با Google، GitHub یا LinkedIn و ثبت تیکت پشتیبانی حالا به همهٔ زبان‌ها ترجمه شده‌اند.</span></li>
+        <li><b>طراحی جدید Neo-Brutalism</b><span>پاپ‌آپ بدون اسکرول با دکمه لمسی در بالا، سبک Neo-Brutalism در هر دو تم روشن و تیره، و کشویی‌های خوانا.</span></li>
+        <li><b>گفتار به متن ← دوبله (همه مرورگرها)</b><span>ساخت زیرنویس و دوبله از روی صدای ویدیوهای بدون زیرنویس در کروم، اج، بریو، اپرا و فایرفاکس.</span></li>
+        <li><b>رابط کاربری ۷ زبانه + راهنمای تعاملی</b><span>پاپ‌آپ، تنظیمات، صفحه راهنما و همه بخش‌های یادگیری به ۷ زبان با انتخاب سریع زبان.</span></li>
+        <li><b>تعرفه شفاف Pro و Lite</b><span>انتخاب سریع Subify Pro (سینمایی) یا Subify Lite (اقتصادی) با نمایش قیمت دقیق هر فیلم معمولی.</span></li>
       </ul>
       <h3>سایت‌های پشتیبانی‌شده</h3>
       <div class="wn-sites"><span>YouTube</span><span>Coursera</span><span>Udemy</span><span>TED</span><span>Khan Academy</span><span>edX</span></div>

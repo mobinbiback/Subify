@@ -3,9 +3,9 @@
   "default_locale": "en",
   "name": "__MSG_extName__",
   "short_name": "Subify",
-  "version": "2.13.0",
-  "description": "ترجمه مستقیم زیرنویس زمان‌بندی‌شده YouTube با Cache ابری پایدار، ترجمه پیش‌دستانه و خروجی SRT، VTT و TXT.",
-  "homepage_url": "https://sub-ify.site/privacy",
+  "version": "4.4.1",
+  "description": "__MSG_extDesc__",
+  "homepage_url": "https://sub-ify.site/",
   "action": {
     "default_popup": "popup.html",
     "default_icon": {
@@ -90,6 +90,7 @@
       "js": [
         "sfy-dubsync.js",
         "learning-core.js",
+        "sfy-style-director.js",
         "subtitle-overlay.js"
       ],
       "css": [

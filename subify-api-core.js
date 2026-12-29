@@ -7,9 +7,10 @@
   "use strict";
 
   const SITE = "https://sub-ify.site";
+  const APP_SITE = "https://app.sub-ify.site";
   const COOKIE_NAME = "sfy_sess"; // the site's session cookie: the token itself (64 hex)
   const COOKIE_URLS = ["https://sub-ify.site", "https://app.sub-ify.site", "https://my.sub-ify.site"]; // hosts with a permission in the manifest
-  const ALLOWED_PATHS = ["/auth/me.php", "/auth/wallet.php", "/auth/pay.php", "/auth/ai.php", "/auth/vocab.php"];
+  const ALLOWED_PATHS = ["/auth/me.php", "/auth/wallet.php", "/auth/pay.php", "/auth/ai.php", "/auth/vocab.php", "/sfy-translate.php"];
   const TIMEOUT_MS = 15000;
   const ME_TTL_MS = 60000;
 
@@ -52,14 +53,16 @@
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), ms || timeoutMs);
       const init = { method, credentials: "include", cache: "no-store", signal: ctrl.signal, headers: { Accept: "application/json" } };
+      const isAppTranslate = path.indexOf("/sfy-translate.php") === 0;
       if (method === "POST") {
-        init.headers["Content-Type"] = "text/plain;charset=UTF-8";
+        init.headers["Content-Type"] = isAppTranslate ? "application/json" : "text/plain;charset=UTF-8";
         init.body = JSON.stringify(body == null ? {} : body);
       }
       const tok = await siteToken();
       if (tok) init.headers["X-Sfy-Token"] = tok;
       try {
-        const res = await fetchFn(site + path, init);
+        const baseOrigin = isAppTranslate ? APP_SITE : site;
+        const res = await fetchFn(baseOrigin + path, init);
         const text = await res.text();
         let json = null;
         try { json = text ? JSON.parse(text) : null; } catch (_) { json = null; }
@@ -95,7 +98,7 @@
     // After sign-out: the next me.php read goes to the server.
     function forgetMe() { meCache = null; }
 
-    return { call, me, forgetMe, raw };
+    return { call, me, forgetMe, raw, siteToken };
   }
 
   const api = { SITE, ALLOWED_PATHS, checkedPath, create };

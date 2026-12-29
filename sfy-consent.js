@@ -48,34 +48,65 @@
     return l;
   };
   const el = (tag, css, text) => { const n = document.createElement(tag); if (css) n.style.cssText = css; if (text != null) n.textContent = text; return n; };
-  function show() {
+  function detectTheme() {
+    const dt = document.documentElement.dataset.theme;
+    if (dt === "light" || dt === "dark") return dt;
+    try {
+      const s = localStorage.getItem("subify_theme");
+      if (s === "light" || s === "dark") return s;
+    } catch (_) {}
+    return "dark";
+  }
+  function show(themeHint) {
     const l = lang(), s = T[l], rtl = l === "fa" || l === "ar";
-    const wrap = el("div", "position:fixed;inset:0;z-index:2147483647;background:rgba(8,12,20,.94);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:14px;font:13px/1.65 system-ui,'Vazirmatn',Tahoma,sans-serif;color:#eef2fa");
+    const isLight = (themeHint || detectTheme()) === "light";
+    const bg = isLight ? "#FFFDF5" : "#1F1F26";
+    const cardBg = isLight ? "#FFFFFF" : "#2C2C36";
+    const ink = isLight ? "#000000" : "#FFFDF5";
+    const wrap = el("div",
+      `position:fixed;inset:0;z-index:2147483647;background:${bg};display:flex;align-items:center;justify-content:center;overflow:auto;padding:12px;font:500 12.5px/1.6 'VazirUI','Vazirmatn','Inter',system-ui,sans-serif;color:${ink}`
+    );
     wrap.dir = rtl ? "rtl" : "ltr";
     wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "true"); wrap.setAttribute("aria-label", s.t);
-    const card = el("div", "max-width:520px;width:100%;background:#151b24;border:1px solid #2a3447;border-radius:16px;padding:16px");
-    card.appendChild(el("h2", "margin:0 0 6px;font-size:16px", s.t));
-    card.appendChild(el("p", "margin:0 0 10px;color:#b8c2d6", s.p));
-    const ul = el("ul", "margin:0 0 12px;padding:0 18px;display:grid;gap:8px");
-    s.l.forEach((x) => ul.appendChild(el("li", "", x)));
+    const card = el("div",
+      `max-width:480px;width:100%;background:${cardBg};border:3px solid #000000;border-radius:10px;box-shadow:6px 6px 0 0 #000000;padding:16px;display:grid;gap:10px`
+    );
+    const badge = el("span",
+      "justify-self:start;padding:2px 10px;border:2px solid #000000;border-radius:999px;background:#B8F35B;color:#000000;font-size:11px;font-weight:800;box-shadow:2px 2px 0 0 #000000;transform:rotate(-2deg)",
+      "SUBIFY · PRIVACY"
+    );
+    card.appendChild(badge);
+    card.appendChild(el("h2", `margin:0;font-size:16px;font-weight:800;line-height:1.35;color:${ink}`, s.t));
+    card.appendChild(el("p", `margin:0;font-size:12px;font-weight:600;opacity:0.78;color:${ink}`, s.p));
+    const ul = el("ul", "margin:0;padding:0;list-style:none;display:grid;gap:7px");
+    s.l.forEach((x) => {
+      const li = el("li", `padding:8px 10px;border:2px solid #000000;border-radius:8px;background:${bg};color:${ink};font-size:11.8px;line-height:1.55`, x);
+      ul.appendChild(li);
+    });
     card.appendChild(ul);
-    const lab = el("label", "display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;cursor:pointer");
-    const cb = el("input"); cb.type = "checkbox"; cb.style.cssText = "margin-top:4px;flex:none";
+    const lab = el("label", `display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:2px solid #000000;border-radius:8px;background:${bg};cursor:pointer;font-size:11.8px;font-weight:700;color:${ink}`);
+    const cb = el("input"); cb.type = "checkbox"; cb.style.cssText = "margin-top:2px;flex:none;width:16px;height:16px;accent-color:#000000;cursor:pointer";
     lab.appendChild(cb); lab.appendChild(el("span", "", s.tel));
     card.appendChild(lab);
-    const link = el("a", "display:inline-block;margin:0 0 12px;color:#8ab4ff", s.pol);
+    const link = el("a", "justify-self:start;display:inline-block;padding:3px 9px;border:2px solid #000000;border-radius:7px;background:#5B8CFF;color:#000000;font-size:11.5px;font-weight:800;text-decoration:none;box-shadow:2px 2px 0 0 #000000", s.pol);
     link.href = POLICY; link.target = "_blank"; link.rel = "noopener noreferrer";
     card.appendChild(link);
-    const note = el("div", "display:none;margin:0 0 10px;color:#ffb4a8", s.back);
+    const note = el("div", "display:none;padding:7px 10px;border:2px solid #000000;border-radius:8px;background:#FF6B9D;color:#000000;font-size:11.8px;font-weight:800", s.back);
     card.appendChild(note);
-    const row = el("div", "display:flex;gap:8px");
-    const ok = el("button", "flex:1;padding:10px 12px;border:0;border-radius:10px;background:#8ab4ff;color:#0b1220;font:inherit;font-weight:700;cursor:pointer", s.ok);
-    const no = el("button", "padding:10px 12px;border:1px solid #2a3447;border-radius:10px;background:transparent;color:#eef2fa;font:inherit;cursor:pointer", s.no);
+    const row = el("div", "display:flex;gap:8px;margin-top:2px");
+    const ok = el("button", "flex:1;min-height:40px;padding:0 12px;border:3px solid #000000;border-radius:10px;background:#FFD23F;color:#000000;font:inherit;font-size:12.5px;font-weight:800;box-shadow:4px 4px 0 0 #000000;cursor:pointer;transition:transform 80ms ease,box-shadow 80ms ease", s.ok);
+    const no = el("button", `min-height:40px;padding:0 14px;border:3px solid #000000;border-radius:10px;background:${bg};color:${ink};font:inherit;font-size:12.5px;font-weight:800;box-shadow:3px 3px 0 0 #000000;cursor:pointer;transition:transform 80ms ease,box-shadow 80ms ease`, s.no);
     ok.type = no.type = "button";
+    const pressFx = (btn, sh) => {
+      btn.addEventListener("pointerdown", () => { btn.style.transform = `translate(${sh}px,${sh}px)`; btn.style.boxShadow = "0 0 0 0 #000000"; });
+      const reset = () => { btn.style.transform = ""; btn.style.boxShadow = `${sh}px ${sh}px 0 0 #000000`; };
+      btn.addEventListener("pointerup", reset); btn.addEventListener("pointerleave", reset);
+    };
+    pressFx(ok, 4); pressFx(no, 3);
     ok.onclick = async () => {
       try { await api.storage.local.set({ [KEY]: { v: 1, at: Date.now(), telemetry: cb.checked } }); } catch (_) {}
       wrap.remove();
-      location.reload(); // pages re-run their startup requests now that consent is stored
+      location.reload();
     };
     no.onclick = () => { note.style.display = "block"; if (/popup\.html/.test(location.pathname)) setTimeout(() => window.close(), 900); };
     row.appendChild(ok); row.appendChild(no); card.appendChild(row);
@@ -84,9 +115,12 @@
     ok.focus();
   }
   async function init() {
-    let c = null;
-    try { c = (await api.storage.local.get(KEY))[KEY]; } catch (_) {}
-    if (!(c && Number(c.v) >= 1)) show();
+    let c = null, th = null;
+    try {
+      const got = await api.storage.local.get([KEY, "subify_theme"]);
+      c = got[KEY]; th = got.subify_theme;
+    } catch (_) {}
+    if (!(c && Number(c.v) >= 1)) show(th);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

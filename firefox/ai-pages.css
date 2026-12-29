@@ -4,8 +4,8 @@
 @font-face{font-family:VazirUI;src:url("fonts/Vazirmatn-Medium.ttf") format("truetype");font-weight:500 700;font-display:swap}
 @font-face{font-family:EstedadUI;src:url("fonts/Estedad-Medium.ttf") format("truetype");font-weight:500 900;font-display:swap}
 
-:root{color-scheme:dark;--bg:#080b10;--surface:#10151d;--surface2:#151c26;--line:#2c3646;--field:#56627a;--ink:#f5f7fa;--muted:#a3adbd;--accent:#6a4ce6;--accent-ink:#b7a8ff;--on-accent:#ffffff;--ok:#32d6a0;--warn:#f5c26b;--bad:#ff8a95;--focus:#8FF3FF;--shadow:rgba(0,0,0,.25)}
-:root[data-theme="light"]{color-scheme:light;--bg:#f5f7fb;--surface:#ffffff;--surface2:#f1f4f8;--line:#d9dfea;--field:#7a8498;--ink:#161a24;--muted:#556072;--accent:#5a3ee0;--accent-ink:#5a3ee0;--on-accent:#ffffff;--ok:#0f7a5a;--warn:#7a4f00;--bad:#b42333;--focus:#2b1aa8;--shadow:rgba(40,55,80,.12)}
+:root{color-scheme:dark;--bg:#1F1F26;--surface:#2C2C36;--surface2:#23232C;--line:#2c3646;--field:#56627a;--ink:#f5f7fa;--muted:#a3adbd;--accent:#10B981;--accent-ink:#10B981;--on-accent:#ffffff;--ok:#32d6a0;--warn:#f5c26b;--bad:#ff8a95;--focus:#8FF3FF;--shadow:rgba(0,0,0,.25)}
+:root[data-theme="light"]{color-scheme:light;--bg:#f2eee6;--surface:#faf7f1;--surface2:#ece6da;--line:#dcd5c7;--field:#787166;--ink:#1f1c18;--muted:#556072;--accent:#5a3ee0;--accent-ink:#5a3ee0;--on-accent:#ffffff;--ok:#0f7a5a;--warn:#7a4f00;--bad:#b42333;--focus:#2b1aa8;--shadow:rgba(40,55,80,.12)}
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -168,3 +168,101 @@ a{color:var(--accent-ink)}
 .ai-notice{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 18px;border-radius:16px;border:1px solid var(--warn);background:var(--surface);box-shadow:0 10px 26px var(--shadow)}
 .ai-notice .ai-stack{min-width:0;flex:1 1 260px}
 .ai-lang-chip{display:inline-flex;align-items:center;min-height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);color:var(--muted);font-size:12.5px;font-weight:600;white-space:nowrap}
+
+/* Subify v3.3.0: Study Pack Chapters & Interactive Quiz */
+.sfy-ext-chap{padding:11px 13px;border-radius:13px;background:var(--surface2);border:1px solid var(--line);display:grid;gap:6px}
+.sfy-ext-chap-h{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sfy-ext-chap ul{margin:0;padding-inline-start:18px;display:grid;gap:4px;font-size:13.5px;color:var(--muted)}
+.sfy-ext-q{padding:12px 14px;border-radius:14px;background:var(--surface2);border:1px solid var(--line);display:grid;gap:8px}
+.sfy-ext-qopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+@media(max-width:600px){.sfy-ext-qopts{grid-template-columns:1fr}}
+.sfy-ext-qopt{text-align:start;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 13px/1.5 inherit;cursor:pointer;transition:border-color .15s,background .15s}
+.sfy-ext-qopt:hover:not(:disabled){border-color:var(--accent)}
+.sfy-ext-qopt.is-ok{background:rgba(16,185,129,.16);border-color:rgba(16,185,129,.55);color:#059669;font-weight:700}
+:root:not([data-theme="light"]) .sfy-ext-qopt.is-ok{color:#6ee7b7}
+.sfy-ext-qopt.is-bad{background:rgba(244,63,94,.14);border-color:rgba(244,63,94,.50);color:#e11d48}
+:root:not([data-theme="light"]) .sfy-ext-qopt.is-bad{color:#fda4af}
+.sfy-ext-qexp{font-size:12.5px;padding:7px 10px;border-radius:9px;background:rgba(16,185,129,.10);color:var(--ink)}
+
+/* Subify v3.4.0: Meeting Minutes & Paste Transcript */
+.sfy-ext-paste{margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--surface2);border:1px solid var(--line)}
+.sfy-ext-paste summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--muted)}
+.sfy-ext-paste textarea{margin-top:8px}
+.sfy-ext-task{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface2);border:1px solid var(--line);cursor:pointer}
+.sfy-ext-task input{margin-top:4px;width:17px;height:17px;accent-color:var(--ok);flex:none}
+.sfy-ext-task.is-done strong{text-decoration:line-through;opacity:.55}
+.sfy-ext-task-meta{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--muted);margin-top:3px}
+
+/* Subify v3.5.0: Creator Studio Clips & Hook Cards */
+.sfy-ext-clip{padding:12px 14px;border-radius:14px;background:var(--surface2);border:1px solid var(--line);display:grid;gap:8px}
+.sfy-ext-clip-h{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sfy-ext-hook{padding:8px 11px;border-radius:10px;background:rgba(139,116,255,.12);border-inline-start:3px solid var(--accent);font-size:13.5px;font-weight:700}
+.sfy-ext-tags{display:flex;flex-wrap:wrap;gap:6px}
+.sfy-ext-tags span{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--accent-ink)}
+.sfy-ext-clip-acts{display:flex;flex-wrap:wrap;gap:7px;margin-top:2px}
+
+/* v3.7.0 Crisp Daylight Light Theme & Unified Learning Nav */
+:root[data-theme="light"] {
+  --bg: #FFFDF5 !important;
+  --surface: #ffffff !important;
+  --surface2: #eef2f7 !important;
+  --line: rgba(15, 23, 42, 0.12) !important;
+  --border: rgba(15, 23, 42, 0.12) !important;
+  --field: rgba(15, 23, 42, 0.24) !important;
+  --ink: #0f172a !important;
+  --muted: #475569 !important;
+  --accent: #059669 !important;
+  --accent-ink: #059669 !important;
+  --panel: #ffffff !important;
+}
+html[data-theme="light"] {
+  background: #f4f6fa !important;
+}
+.sfy-inline-lang-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 10px;
+}
+.sfy-inline-lang-pill {
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line, rgba(255,255,255,.16));
+  background: var(--surface2, rgba(255,255,255,.06));
+  color: var(--ink, #f5f7fa);
+  font: 600 13px/1 VazirUI, system-ui, sans-serif;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.sfy-inline-lang-pill:hover {
+  border-color: var(--accent, #7c5cff);
+  background: rgba(124, 92, 255, 0.16);
+}
+.sfy-unified-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0 0 16px;
+}
+.sfy-unified-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border, var(--line, rgba(255,255,255,.14)));
+  background: var(--surface, #10151d);
+  color: var(--ink, #f5f7fa);
+  text-decoration: none;
+  font: 600 13px/1 VazirUI, system-ui, sans-serif;
+}
+.sfy-unified-nav a:hover {
+  border-color: var(--accent, #7c5cff);
+}
+.sfy-unified-nav a[aria-current="page"] {
+  background: var(--accent, #7c5cff);
+  border-color: var(--accent, #7c5cff);
+  color: #ffffff;
+}
+

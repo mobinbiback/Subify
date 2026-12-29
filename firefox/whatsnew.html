@@ -4,146 +4,143 @@
 <script src="sfy-consent-gate.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Subify lite | What's New</title>
+<title>سابیفای v4.4 | تازه‌های این نسخه</title>
+<link rel="stylesheet" href="sfy-v3-redesign.css">
 <style>
-@font-face{font-family:"VazirUI";src:url("fonts/Vazirmatn-Regular.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:"VazirUI";src:url("fonts/Vazirmatn-Medium.ttf") format("truetype");font-weight:500 700;font-style:normal;font-display:swap}
-@font-face{font-family:"EstedadUI";src:url("fonts/Estedad-Regular.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:"EstedadUI";src:url("fonts/Estedad-Medium.ttf") format("truetype");font-weight:500 900;font-style:normal;font-display:swap}
-@font-face{font-family:"Inter";src:url("fonts/Inter-400.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:"Inter";src:url("fonts/Inter-700.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
-:root{color-scheme:dark;--bg:#0a0d12;--panel:#11161d;--panel2:#151b24;--line:#26303c;--text:#f4f6f8;--muted:#8f9aaa;--accent:#8b7cff;--accent2:#61d8ff;--ok:#32d69a;--shadow:0 18px 50px rgba(0,0,0,.35)}
-:root[data-theme="light"]{color-scheme:light;--bg:#f5f7fb;--panel:#ffffff;--panel2:#f1f4f8;--line:#d9dfea;--text:#161a24;--muted:#556072;--accent:#5a3ee0;--accent2:#0a6f96;--ok:#0f7a5a;--shadow:0 18px 50px rgba(50,65,95,.14)}
-*{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:radial-gradient(circle at 15% 0%,rgba(139,124,255,.12) 0,transparent 34%),var(--bg);color:var(--text)}
-body{display:flex;align-items:center;justify-content:center;padding:32px 16px;font-family:"VazirUI",sans-serif;letter-spacing:.01em}
-.card{width:100%;max-width:650px;background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:24px}
-.head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
-.brand{display:flex;align-items:center;gap:8px;font-size:16px}.brand b{color:var(--accent2)}
-.header-actions{display:flex;align-items:center;gap:8px}
-.badge{padding:6px 10px;border-radius:999px;background:rgba(139,124,255,.12);border:1px solid rgba(139,124,255,.35);color:var(--accent);font:700 11px/1 "Inter",sans-serif}
-h1{margin:8px 0 3px;font-family:"EstedadUI","VazirUI",sans-serif;font-size:21px;color:var(--ok);text-align:center}
-.sub{margin:0 0 18px;color:var(--muted);font-size:12px;text-align:center;line-height:1.9}
-.section{margin-top:18px}.section h2{margin:0 0 9px;font-family:"EstedadUI","VazirUI",sans-serif;font-size:12px;color:var(--accent2);letter-spacing:.04em}
-ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-li{display:flex;align-items:flex-start;gap:9px;font-size:12.5px;line-height:1.85;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-li b{color:var(--text)}
-.dot{flex:0 0 auto;width:19px;height:19px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;margin-top:1px}
-.dot.new{background:rgba(50,214,154,.15);color:var(--ok)}.dot.fix{background:rgba(97,216,255,.15);color:var(--accent2)}
-.sites{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.site{padding:8px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-size:11.5px;color:var(--text)}
-.note{margin-top:16px;padding:11px 13px;border-radius:12px;background:rgba(97,216,255,.08);border:1px solid rgba(97,216,255,.25);color:var(--text);font-size:11px;line-height:1.9}
-.cta{margin-top:20px;width:100%;min-height:44px;padding:13px;border:0;border-radius:12px;background:linear-gradient(180deg,#8b7cff,#6f5fe0);color:#fff;font:700 13px/1.2 "EstedadUI","VazirUI",sans-serif;cursor:pointer}
-.cta:hover{filter:brightness(1.08)}
-.cta:focus-visible{outline:2px solid var(--accent2);outline-offset:3px}
-html[lang="en"] body,html[lang="en"] h1,html[lang="en"] .section h2,html[lang="en"] .cta{font-family:"Inter",sans-serif;letter-spacing:0}
-@media (max-width:420px){.card{padding:18px}li{font-size:12px}}
+@font-face{font-family:"VazirUI";src:url("fonts/Vazirmatn-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"VazirUI";src:url("fonts/Vazirmatn-Medium.ttf") format("truetype");font-weight:500 800;font-display:swap}
+body.sfy-wn-page{
+  margin:0;min-height:100vh;background:var(--nb-bg);color:var(--nb-ink);
+  font:500 14.5px/1.65 "VazirUI","Inter",system-ui,sans-serif;
+}
+.wn-topbar{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+  padding:14px 28px;background:var(--nb-card);border-bottom:3px solid #000000;
+}
+.wn-brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px}
+.wn-brand img{width:30px;height:30px;border-radius:8px;border:2px solid #000000;box-shadow:2px 2px 0 0 #000000}
+.wn-ver-pill{
+  display:inline-block;padding:2px 10px;border-radius:999px;border:2px solid #000000;
+  background:var(--nb-pink);color:#000000;font-size:11.5px;font-weight:800;
+  box-shadow:2px 2px 0 0 #000000;transform:rotate(-3deg);
+}
+.wn-marquee{
+  overflow:hidden;border-bottom:3px solid #000000;background:var(--nb-lime);color:#000000;
+  padding:7px 0;font-size:12px;font-weight:800;letter-spacing:.04em;white-space:nowrap;
+}
+.wn-marquee-track{display:inline-flex;gap:28px;animation:wnMarq 22s linear infinite}
+@keyframes wnMarq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+[dir="rtl"] .wn-marquee-track{animation-name:wnMarqRtl}
+@keyframes wnMarqRtl{from{transform:translateX(0)}to{transform:translateX(50%)}}
+.wn-wrap{max-width:980px;margin:0 auto;padding:28px 22px 64px;display:grid;gap:22px}
+.wn-hero{
+  padding:28px 26px;border:4px solid #000000;border-radius:10px;
+  background:var(--nb-card);box-shadow:8px 8px 0 0 #000000;display:grid;gap:10px;text-align:center;justify-items:center;
+}
+.wn-hero-tag{
+  display:inline-block;padding:4px 12px;border-radius:999px;border:2px solid #000000;
+  background:var(--nb-sky);color:#000000;font-size:12px;font-weight:800;box-shadow:3px 3px 0 0 #000000;transform:rotate(-2deg);
+}
+.wn-hero h1{margin:4px 0 0;font-size:28px;font-weight:800;line-height:1.3;color:var(--nb-ink)}
+.wn-hl{
+  display:inline-block;padding:2px 10px;border:3px solid #000000;border-radius:8px;
+  background:var(--nb-sun);color:#000000;box-shadow:3px 3px 0 0 #000000;transform:rotate(-1.5deg);
+}
+.wn-hero p{margin:0;max-width:60ch;opacity:.78;font-size:14px}
+.wn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px}
+.wn-card{
+  padding:20px;border:3px solid #000000;border-radius:10px;background:var(--nb-card);
+  box-shadow:5px 5px 0 0 #000000;display:grid;gap:8px;align-content:start;
+}
+.wn-num{
+  width:30px;height:30px;border:2px solid #000000;border-radius:8px;
+  display:grid;place-items:center;font-weight:800;font-size:13px;color:#000000;box-shadow:2px 2px 0 0 #000000;
+}
+.wn-card:nth-child(4n+1) .wn-num{background:var(--nb-sun)}
+.wn-card:nth-child(4n+2) .wn-num{background:var(--nb-lime)}
+.wn-card:nth-child(4n+3) .wn-num{background:var(--nb-pink)}
+.wn-card:nth-child(4n+4) .wn-num{background:var(--nb-sky)}
+.wn-card b{font-size:14.5px;font-weight:800;color:var(--nb-ink)}
+.wn-card p{margin:0;font-size:13px;opacity:.78;line-height:1.7}
+.wn-foot{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;padding-top:6px}
+.wn-btn{
+  min-height:44px;padding:0 22px;border:3px solid #000000;border-radius:10px;
+  background:var(--nb-card);color:var(--nb-ink);font:800 13.5px/1 "VazirUI","Inter",sans-serif;
+  box-shadow:5px 5px 0 0 #000000;cursor:pointer;text-decoration:none;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  transition:transform 80ms cubic-bezier(.34,1.56,.64,1),box-shadow 80ms ease;
+}
+.wn-btn:hover{transform:translate(-1px,-1px);box-shadow:6px 6px 0 0 #000000}
+.wn-btn:active{transform:translate(5px,5px);box-shadow:0 0 0 0 #000000}
+.wn-btn.pri{background:var(--nb-sun);color:#000000}
+@media(prefers-reduced-motion:reduce){.wn-marquee-track{animation:none}.wn-btn:hover,.wn-btn:active{transform:none}}
 </style>
-<link rel="stylesheet" href="starfield.css"/>
-<style id="sfy-sky">html:not([data-theme="light"]){background:radial-gradient(ellipse at 50% -10%,#1B2735,#090A0F) fixed!important}html[data-theme="light"]{background:#fafafa!important}body{background:transparent!important;isolation:isolate}body>.sfy-stars{z-index:-1}</style>
 </head>
-<body>
-<div class="sfy-stars" aria-hidden="true"><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i></div>
-<main class="card">
-  <header class="head">
-    <div class="brand">🎬 <b>Subify lite</b></div>
-    <div class="header-actions"><span class="badge" id="versionBadge"></span></div>
-  </header>
-  <h1>تغییرات مهم Subify lite</h1>
-  <p class="sub">نسخه جدید آماده است. اینجا مهم‌ترین قابلیت‌ها، پلتفرم‌های پشتیبانی‌شده و تغییرات ظاهری و فنی را یک‌جا می‌بینی.</p>
-  <section class="section">
-    <h2>این نسخه: ۲.۱۱.۰</h2>
-    <ul>
-      <li><span class="dot new">＋</span><div><b>نمایش دوزبانه:</b> زیرنویس اصلی و ترجمه را همزمان روی ویدیو ببین. از پنل زیرنویس، «نمایش دوزبانه» را روشن کن.</div></li>
-      <li><span class="dot new">＋</span><div><b>کلمه را بزن، معنی را بخوان:</b> با زدن روی هر کلمهٔ زیرنویس اصلی، ویدیو مکث می‌کند و معنی فوراً نشان داده می‌شود. با یک کلیک می‌توانی کلمه را به «لغت‌های من» اضافه کنی؛ بستن کارت، ویدیو را ادامه می‌دهد.</div></li>
-      <li><span class="dot new">＋</span><div><b>ترجمهٔ سریع‌تر:</b> تا سه دستهٔ ۸۰ خطی هم‌زمان ترجمه می‌شوند و هر دسته به‌محض آماده شدن روی ویدیو می‌نشیند.</div></li>
-      <li><span class="dot new">＋</span><div><b>قطعه‌های یوتیوب یکی می‌شوند:</b> زیرنویس‌های کوتاه و پراکندهٔ کپشن خودکار یوتیوب به جمله‌های کامل تبدیل می‌شوند تا ترجمه روان‌تر باشد.</div></li>
-      <li><span class="dot new">＋</span><div><b>نقطهٔ پایانی حذف می‌شود:</b> نقطهٔ آخر جمله‌های فارسی در زیرنویس حذف می‌شود؛ ؟ ! و ... سر جایشان می‌مانند.</div></li>
-      <li><span class="dot new">＋</span><div><b>کش مشترک با سرور:</b> جمله‌هایی که قبلاً ترجمه شده‌اند از کش سرور می‌آیند؛ با همان مدل انتخابی و بدون هزینهٔ دوباره، یعنی تقریباً فوری.</div></li>
-    </ul>
+<body class="sfy-wn-page">
+<header class="wn-topbar">
+  <div class="wn-brand">
+    <img src="icons/icon48.png" alt="">
+    <span>سابیفای</span>
+    <span id="versionBadge" class="wn-ver-pill">v4.4.1</span>
+  </div>
+  <div class="header-actions"><button id="themeToggle" class="theme-btn" type="button" title="تغییر پوسته" aria-label="تغییر پوسته">☀️</button></div>
+</header>
+<div class="wn-marquee" aria-hidden="true">
+  <div class="wn-marquee-track">
+    <span>★ طراحی جدید Neo-Brutalism</span><span>★ گفتار به متن ← دوبله</span><span>★ رابط کاربری ۷ زبانه</span><span>★ Subify Pro &amp; Lite</span><span>★ راهنمای تعاملی شروع کار</span>
+    <span>★ طراحی جدید Neo-Brutalism</span><span>★ گفتار به متن ← دوبله</span><span>★ رابط کاربری ۷ زبانه</span><span>★ Subify Pro &amp; Lite</span><span>★ راهنمای تعاملی شروع کار</span>
+  </div>
+</div>
+
+<main class="wn-wrap">
+  <section class="wn-hero">
+    <span class="wn-hero-tag">تازه‌های این نسخه</span>
+    <h1>طراحی <span class="wn-hl">Neo-Brutalism</span> + دوبله از روی صدا و رابط ۷ زبانه</h1>
+    <p>افزونه سابیفای به‌طور کامل بازطراحی شد: پاپ‌آپ بدون اسکرول با دکمه لمسی روشن/خاموش در بالا، گفتار به متن ← دوبله برای کروم و فایرفاکس، و ترجمه کامل همه صفحات به ۷ زبان.</p>
   </section>
-  <section class="section">
-    <h2>نسخهٔ ۲.۹.۴۱</h2>
-    <ul>
-      <li><span class="dot fix">↻</span><div><b>صفحهٔ یادگیری:</b> کنترل زبان دیگر روی متن بالای صفحه نمی‌افتد و عنوان و توضیح کامل دیده می‌شوند.</div></li>
-      <li><span class="dot fix">↻</span><div><b>پشتیبانی:</b> دکمهٔ «پشتیبانی» در پنجرهٔ تازه‌ها به صفحهٔ تماس Subify می‌رود.</div></li>
-    </ul>
+
+  <section class="wn-grid">
+    <article class="wn-card">
+      <span class="wn-num">۱</span>
+      <b>پاپ‌آپ جدید بدون اسکرول + دکمه لمسی</b>
+      <p>دکمه دایره‌ای لمسی زیرنویس دقیقاً در بالای پاپ‌آپ قرار گرفت و کنترل «شروع دستی / خودکار»، زبان‌ها، سرویس و دوبله بدون شلوغی و بدون فضای خالی اضافه چیده شدند.</p>
+    </article>
+    <article class="wn-card">
+      <span class="wn-num">۲</span>
+      <b>سبک Neo-Brutalism در هر دو تم روشن و تیره</b>
+      <p>پاپ‌آپ، تنظیمات، راهنمای تعاملی، پنجره حریم خصوصی و هر ۷ صفحه یادگیری با کادرهای شفاف، سایه‌های تیز و کنتراست خوانا یکدست شدند.</p>
+    </article>
+    <article class="wn-card">
+      <span class="wn-num">۳</span>
+      <b>گفتار به متن ← ترجمه ← دوبله در همه مرورگرها</b>
+      <p>ویدیوهای بدون زیرنویس حالا هم در کروم/اج/بریو/اپرا و هم در فایرفاکس به‌صورت مستقیم از روی صدا به متن، ترجمه و دوبله فارسی تبدیل می‌شوند.</p>
+    </article>
+    <article class="wn-card">
+      <span class="wn-num">۴</span>
+      <b>تعرفه شفاف Subify Pro و Subify Lite</b>
+      <p>انتخاب سریع بین کیفیت سینمایی (Pro) و سریع و اقتصادی (Lite) با نمایش دقیق هزینه هر فیلم معمولی، بدون نیاز به کلید شخصی یا VPN.</p>
+    </article>
+    <article class="wn-card">
+      <span class="wn-num">۵</span>
+      <b>مرکز یادگیری یکپارچه + جزوه و آزمون</b>
+      <p>مرور لغت‌ها، جزوه و آزمون ۴گزینه‌ای، گفت‌وگو، نقش‌آفرینی، تمرین نوشتن، تلفظ و استوری‌بورد با نوار ناوبری مشترک و انتخاب سریع زبان یادگیری.</p>
+    </article>
+    <article class="wn-card">
+      <span class="wn-num">۶</span>
+      <b>راهنمای تعاملی ۴ مرحله‌ای (۷ زبانه)</b>
+      <p>صفحه شروع کار تعاملی برای تنظیم سریع زبان، آزمایش دیکشنری تک‌کلمه روی ویدیو و آشنایی با دوبله هوشمند در ۷ زبان.</p>
+    </article>
   </section>
-  <section class="section">
-    <h2>نسخهٔ ۲.۹.۴۰</h2>
-    <ul>
-      <li><span class="dot new">＋</span><div><b>سری روزانه در پاپ‌آپ:</b> پاپ‌آپ نشان می‌دهد چند روز پشت‌هم کار کرده‌ای و امروز چند دقیقه از هدفت را رفته‌ای. با زدن روی هدف می‌توانی ۵، ۱۰ یا ۲۰ دقیقه انتخاب کنی. فقط روی همین دستگاه ذخیره می‌شود.</div></li>
-      <li><span class="dot new">＋</span><div><b>زبان رابط کاربری در ۷ زبان:</b> پاپ‌آپ، تنظیمات، حساب، صفحهٔ یادگیری و صفحه‌های هوش مصنوعی به فارسی، انگلیسی، عربی، اسپانیایی، ترکی، فرانسوی و آلمانی ترجمه شده‌اند. جهت متن هم با زبان تغییر می‌کند.</div></li>
-      <li><span class="dot new">＋</span><div><b>تنظیمات ساده‌تر:</b> صفحهٔ تنظیمات حالا در پنج بخش است: خانه، ترجمه و دوبله، یادگیری، کلیدها و سرویس‌ها، حساب و پشتیبانی. هر چیز فقط یک جا آمده است.</div></li>
-      <li><span class="dot new">＋</span><div><b>تازه‌های این نسخه در تنظیمات:</b> بار اول که تنظیمات را باز کنی، همین توضیح‌ها را در یک پنجرهٔ کوتاه می‌بینی. برای هر نسخه فقط یک بار نشان داده می‌شود.</div></li>
-      <li><span class="dot fix">↻</span><div><b>صفحه‌های هوش مصنوعی:</b> هدر و چیدمان گفت‌وگو، خلاصه، نقش‌آفرینی، نگارش و تمرین تلفظ با بقیهٔ صفحه‌ها یکدست شده و در زبان‌های چپ‌به‌راست و راست‌به‌چپ درست چیده می‌شوند.</div></li>
-      <li><span class="dot fix">↻</span><div><b>اعداد و متن‌ها:</b> در زبان‌های غیرفارسی عددها لاتین نشان داده می‌شوند و متن‌های نیمه‌فارسی دیگر در رابط کاربری دیده نمی‌شوند.</div></li>
-      <li><span class="dot fix">↻</span><div><b>حساب و ریست ماهانه:</b> زمان بازنشانی ماهانهٔ سهمیه با قالب تاریخ و ساعت همان زبان نشان داده می‌شود، نه عدد خام.</div></li>
-    </ul>
-  </section>
-  <section class="section">
-    <h2>نسخهٔ ۲.۹.۳۹</h2>
-    <ul>
-      <li><span class="dot new">＋</span><div><b>ورود با نام کاربری و رمز:</b> حساب را با نام کاربری و رمز بساز یا وارد شو (ایمیل اختیاری است). ورود با Google، GitHub یا LinkedIn هم هست.</div></li>
-      <li><span class="dot new">＋</span><div><b>یک کلمه را بزن تا مکث شود:</b> در حالت یادگیری، زدن روی یک کلمهٔ زیرنویس ویدیو را متوقف می‌کند تا معنی‌اش را بخوانی. با بستن معنی، پخش ادامه پیدا می‌کند.</div></li>
-      <li><span class="dot new">＋</span><div><b>کارت نقل‌قول با لینک:</b> کارت نقل‌قولی که از یادگیری ساخته می‌شود حالا لینک همان لحظهٔ ویدیوی یوتیوب را دارد. لینک هنگام ساخت کارت کپی می‌شود.</div></li>
-    </ul>
-  </section>
-  <section class="section">
-    <h2>نسخهٔ ۲.۹.۳۰: یادگیری و Storyboard</h2>
-    <ul>
-      <li><span class="dot new">＋</span><div><b>بخش جدا با دو مسیر:</b> زیر «یادگیری و Storyboard» توی پاپ‌آپ دو مورد هست: «یادگیری لغت» برای مرور لغت‌های ذخیره‌شده، و «Storyboard» برای دیدن صحنه‌های ترجمه‌شده. هر کدام یک توضیح کوتاه دارد و با یک کلیک باز می‌شود.</div></li>
-      <li><span class="dot new">＋</span><div><b>همین دو ابزار از وب‌اپ هم:</b> کارت «یادگیری و Storyboard» توی خانه و زیر بخش حساب کاربری در تنظیمات هست، پس لازم نیست حتماً از پلیر یا پاپ‌آپ بروی.</div></li>
-      <li><span class="dot new">＋</span><div><b>خروجی Anki از یادگیری لغت:</b> لغت‌های ذخیره‌شده با معنی و جمله، به فایل متنی جدا می‌روند که Anki بدون تبدیل وارد می‌کند.</div></li>
-      <li><span class="dot fix">↻</span><div><b>Storyboard با ترتیب زمان:</b> هر صحنه با شمارهٔ ترتیب و زمان شروع نشان داده می‌شود، جملهٔ اصلی بالا و ترجمه زیر آن می‌آید و در حالت روشن و تیره یکسان دیده می‌شود.</div></li>
-    </ul>
-  </section>
-  <section class="section">
-    <h2>Google Meet و زیرنویس زنده</h2>
-    <ul>
-      <li><span class="dot new">＋</span><div><b>زیرنویس در Google Meet:</b> وقتی دوبلهٔ زنده را در Google Meet روشن می‌کنی، زیرنویس هم نشان داده می‌شود. این قابلیت فعلاً فقط در Chrome است، چون Firefox ضبط زندهٔ صدای جلسه را ندارد.</div></li>
-      <li><span class="dot fix">↻</span><div><b>توقف هم‌زمان صدا و زیرنویس:</b> وقتی دوبلهٔ زنده را متوقف می‌کنی، صدای دوبله و زیرنویس با هم می‌ایستند و با هم ادامه پیدا می‌کنند، تا از هم جدا نشوند.</div></li>
-      <li><span class="dot new">＋</span><div><b>Google Meet در فهرست پلتفرم‌ها:</b> Google Meet به پلتفرم‌های پشتیبانی‌شده اضافه شد.</div></li>
-    </ul>
-  </section>
-  <section class="section">
-    <h2>رابط کاربری و تجربهٔ کاربری</h2>
-    <ul>
-      <li><span class="dot fix">↻</span><div><b>پاپ‌آپ بدون اسکرول:</b> همهٔ تب‌ها در ارتفاع ۶۰۰ پیکسل جا می‌شوند. دکمه‌ها حداقل ۳۲ پیکسل لمس دارند و کوچک‌ترین متن ۱۱٫۵ پیکسل است تا روی صفحه‌های کوچک هم خوانا باشد.</div></li>
-      <li><span class="dot fix">↻</span><div><b>بخش‌های جمع‌شونده:</b> «یادگیری و Storyboard» و «تنظیمات پیشرفته» جمع می‌شوند تا پاپ‌آپ شلوغ نشود.</div></li>
-      <li><span class="dot fix">↻</span><div><b>حالت روشن و تیره:</b> پاپ‌آپ، تنظیمات، صفحهٔ یادگیری و Storyboard هر دو حالت را دارند و رنگ‌ها در هر دو یکدست هستند.</div></li>
-      <li><span class="dot fix">↻</span><div><b>توضیح بالای هر صفحه:</b> صفحهٔ یادگیری و Storyboard در بالا می‌گوید هر بخش چه کاری انجام می‌دهد و چطور شروع کنی.</div></li>
-    </ul>
-  </section>
-  <section class="section">
-    <h2>ترجمه و هوش مصنوعی</h2>
-    <ul>
-      <li><span class="dot new">＋</span><div><b>چت، نقش‌آفرینی و نگارش بدون ورود باز هستند:</b> این سه بخش دیگر پشت صفحهٔ ورود قرار نمی‌گیرند.</div></li>
-      <li><span class="dot new">＋</span><div><b>کلید خودت، هر سرویس:</b> چت، نقش‌آفرینی و نگارش با کلید Gemini، OpenRouter، OpenAI یا سرویس اختصاصی خودت کار می‌کنند. دوبلهٔ زنده فقط با Gemini کار می‌کند.</div></li>
-      <li><span class="dot new">＋</span><div><b>ترجمهٔ کل صفحه:</b> همهٔ متن قابل‌دیدن صفحه ترجمه می‌شود، نه فقط بخش اول. ترجمهٔ هر آدرس روی همان مرورگر ذخیره می‌شود تا دوباره لازم نباشد از نو ترجمه شود.</div></li>
-      <li><span class="dot new">＋</span><div><b>استفادهٔ آزمایشی:</b> ترجمه، دوبله و ترجمهٔ صفحه تا ده بار بدون ورود. هر ویدیو فقط یک بار حساب می‌شود، حتی اگر هم ترجمه و هم دوبله شود.</div></li>
-    </ul>
-  </section>
-  <section class="section">
-    <h2>وب‌اپلیکیشن</h2>
-    <ul>
-      <li><span class="dot new">＋</span><div><b>شروع سریع:</b> متن یا فایل زیرنویس را همان‌جا بگذار؛ ترجمه همان لحظه شروع می‌شود.</div></li>
-      <li><span class="dot new">＋</span><div><b>کار بدون اینترنت:</b> بعد از اولین باز شدن، برنامه بدون اتصال هم باز می‌شود و لغت‌ها و Storyboard روی دستگاهت می‌مانند. وقتی اینترنت قطع یا کند می‌شود، نوار بالای صفحه این را نشان می‌دهد.</div></li>
-      <li><span class="dot new">＋</span><div><b>ترجمهٔ صفحه‌نمایش:</b> یک تب یا برنامه را به اشتراک بگذار؛ متن آن ترجمه و روی تصویر نشان داده می‌شود.</div></li>
-      <li><span class="dot new">＋</span><div><b>کارت تصویری لغت:</b> یک تصویر ۱۰۸۰ در ۱۳۵۰ با زمینهٔ تیره یا روشن بساز و بفرست.</div></li>
-      <li><span class="dot new">＋</span><div><b>خروجی Word:</b> ترجمه‌ها، نقش‌آفرینی و نگارش را به فایل Word تبدیل کن.</div></li>
-      <li><span class="dot fix">↻</span><div><b>مدل پشتیبان Gemini:</b> اگر مدل اصلی بعد از ۷ ثانیه جواب ندهد، مدل پشتیبان کار را ادامه می‌دهد؛ لغت و دستور زبان دیگر منتظر پیام «تقاضای زیاد» نمی‌مانند.</div></li>
-      <li><span class="dot fix">↻</span><div><b>بررسی حساب در اتصال کند:</b> اگر اتصال خیلی کند باشد، بررسی ورود بعد از ۴ ثانیه تمام می‌شود و کارت «در حال بررسی» بی‌پایان نمی‌ماند.</div></li>
-    </ul>
-  </section>
-  <section class="section">
-    <h2>پلتفرم‌های آموزشی</h2>
-    <div class="sites"><span class="site">▶️ YouTube</span><span class="site">🎓 Coursera</span><span class="site">🎤 TED</span><span class="site">📘 edX</span><span class="site">🎓 Udemy</span><span class="site">🧠 Khan Academy</span><span class="site">💼 LinkedIn Learning</span><span class="site">🎥 Google Meet</span></div>
-  </section>
-  <div class="note">این صفحه فقط برای نمایش تغییرات مهم نسخه است. بعد از مطالعه، روی «متوجه شدم» بزن تا دوباره در شروع مرورگر نمایش داده نشود.</div>
-  <button class="cta" id="gotIt" type="button">متوجه شدم</button>
+
+  <div class="wn-foot">
+    <button id="wnGotIt" class="wn-btn pri" type="button">شروع با سابیفای</button>
+    <a class="wn-btn" href="onboarding.html">راهنمای تعاملی</a>
+    <a class="wn-btn" href="options.html">تنظیمات کامل</a>
+    <a class="wn-btn" href="https://app.sub-ify.site/?source=extension" target="_blank" rel="noopener">استودیوی وب‌اپ</a>
+  </div>
 </main>
 <script src="ui-language.js"></script>
+<script src="ui-i18n-extra.js"></script>
 <script src="whatsnew.js"></script>
 <script src="sfy-consent.js"></script>
 </body>

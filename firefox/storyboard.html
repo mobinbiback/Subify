@@ -46,12 +46,79 @@ button:disabled{opacity:.55;cursor:progress;transform:none}
 .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:70px 20px;border:1px dashed var(--border);border-radius:17px;background:var(--surface)}
 @media(max-width:700px){.wrap{padding:20px 13px 50px}header{align-items:flex-start}.status-pill{display:none}.board{grid-template-columns:1fr}.toolbar button{flex:1}.sub{max-width:260px}}
 </style>
-<link rel="stylesheet" href="starfield.css"/><style id="sfy-sky">html:not([data-theme="light"]){background:radial-gradient(ellipse at 50% -10%,#1B2735,#090A0F) fixed!important}html[data-theme="light"]{background:#fafafa!important}body{background:transparent!important;isolation:isolate}body>.sfy-stars{z-index:-1}</style><style id="sfy-responsive">/* Phone width: the header controls wrap under the title instead of running off the screen. */
+<link rel="stylesheet" href="starfield.css"/><style id="sfy-responsive">/* Phone width: the header controls wrap under the title instead of running off the screen. */
 header{flex-wrap:wrap;row-gap:12px}
 .header-actions{flex-wrap:wrap}
 </style>
+<link rel="stylesheet" href="sfy-v3-redesign.css">
+<style>
+/* v3.7.0 Crisp Daylight Light Theme & Unified Learning Nav */
+:root[data-theme="light"] {
+  --bg: #f4f6fa !important;
+  --surface: #ffffff !important;
+  --surface2: #eef2f7 !important;
+  --line: rgba(15, 23, 42, 0.12) !important;
+  --border: rgba(15, 23, 42, 0.12) !important;
+  --field: rgba(15, 23, 42, 0.24) !important;
+  --ink: #0f172a !important;
+  --muted: #475569 !important;
+  --accent: #6349e8 !important;
+  --accent-ink: #5b3ee4 !important;
+  --panel: #ffffff !important;
+}
+html[data-theme="light"] {
+  background: #f4f6fa !important;
+}
+.sfy-inline-lang-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 10px;
+}
+.sfy-inline-lang-pill {
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line, rgba(255,255,255,.16));
+  background: var(--surface2, rgba(255,255,255,.06));
+  color: var(--ink, #f5f7fa);
+  font: 600 13px/1 VazirUI, system-ui, sans-serif;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.sfy-inline-lang-pill:hover {
+  border-color: var(--accent, #7c5cff);
+  background: rgba(124, 92, 255, 0.16);
+}
+.sfy-unified-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0 0 16px;
+}
+.sfy-unified-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border, var(--line, rgba(255,255,255,.14)));
+  background: var(--surface, #10151d);
+  color: var(--ink, #f5f7fa);
+  text-decoration: none;
+  font: 600 13px/1 VazirUI, system-ui, sans-serif;
+}
+.sfy-unified-nav a:hover {
+  border-color: var(--accent, #7c5cff);
+}
+.sfy-unified-nav a[aria-current="page"] {
+  background: var(--accent, #7c5cff);
+  border-color: var(--accent, #7c5cff);
+  color: #ffffff;
+}
+</style>
 </head>
-<body><div class="sfy-stars" aria-hidden="true"><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i></div>
+<body class="sfy-ai-v3"><div class="sfy-stars" aria-hidden="true"><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i></div>
 <main class="wrap">
 <header>
   <div>
@@ -63,6 +130,16 @@ header{flex-wrap:wrap;row-gap:12px}
     <button id="themeToggle" class="theme-btn" type="button" title="تغییر پوسته" aria-label="تغییر پوسته">🌙</button>
   </div>
 </header>
+<nav class="sfy-unified-nav" aria-label="بخش‌های یادگیری">
+  <a href="learn.html">لغت‌ها</a>
+  <a href="chat.html">گفت‌وگو</a>
+  <a href="summary.html">جزوه و آزمون</a>
+  <a href="roleplay.html">نقش‌آفرینی</a>
+  <a href="writer.html">نوشتن</a>
+  <a href="shadow.html">تلفظ</a>
+  <a href="storyboard.html" aria-current="page">استوری‌بورد</a>
+  <a href="options.html">تنظیمات</a>
+</nav>
 <div class="toolbar">
   <button id="addCurrent" class="primary">افزودن فریم فعلی</button>
   <button id="build">ساخت از زیرنویس ویدیو</button>

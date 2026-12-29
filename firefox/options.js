@@ -135,6 +135,8 @@ function paintEngineChoice(provider) {
   const deepKeys = location.hash === "#api-keys" || location.hash === "#custom-providers";
   const fields = $("api-keys");
   if (fields) fields.hidden = !personal && !deepKeys;
+  const tierBox = $("optSubifyTiers");
+  if (tierBox) tierBox.hidden = personal;
   for (const [id, on] of [["engineServer", !personal], ["enginePersonal", personal]]) {
     const card = $(id);
     if (!card) continue;
@@ -396,7 +398,8 @@ async function saveCustomProviderForm() {
   const item = { id, name, baseUrl: base, apiKey: key, model };
   const idx = list.findIndex((x) => x.id === id);
   if (idx >= 0) list[idx] = item; else list.push(item);
-  await browser.storage.local.set({ pd_settings: { ...pd_settings, customProviders: list, customProviderId: id, subtitleProvider: "custom" } });
+  // Rule 1 & 3: Saving Custom API credentials must NEVER silently override Subify Server!
+  await browser.storage.local.set({ pd_settings: { ...pd_settings, customProviders: list, customProviderId: id, subtitleProvider: pd_settings.subtitleProvider || "subify" } });
   $("cp-list").dataset.newId = ""; $("cp-list").dataset.pendingId = id;
   await loadCustomProviderList();
   $("cp-status").textContent = "سرویس ذخیره شد ✓";
@@ -420,7 +423,7 @@ $("cp-delete").addEventListener("click", async () => {
   if (!id) return;
   const { pd_settings = {} } = await browser.storage.local.get("pd_settings");
   const list = (Array.isArray(pd_settings.customProviders) ? pd_settings.customProviders : []).filter((p) => p.id !== id);
-  await browser.storage.local.set({ pd_settings: { ...pd_settings, customProviders: list, customProviderId: list[0]?.id || "", subtitleProvider: list.length ? "custom" : "auto" } });
+  await browser.storage.local.set({ pd_settings: { ...pd_settings, customProviders: list, customProviderId: list[0]?.id || "", subtitleProvider: pd_settings.subtitleProvider === "custom" ? (list.length ? "custom" : "subify") : (pd_settings.subtitleProvider || "subify") } });
   await loadCustomProviderList();
   $("cp-status").textContent = "سرویس حذف شد.";
 });
@@ -573,7 +576,7 @@ function showPanel(afterNavigation = false) {
   paintEngineChoice(engineProvider);
   const hash = (location.hash || "").replace("#", "");
   let name = DEEP_LINKS[hash] || hash;
-  if (!PANEL_IDS.includes(name)) name = "dashboard";
+  if (!PANEL_IDS.includes(name)) name = "settings";
   document.querySelectorAll(".dash-panel").forEach((p) => p.classList.toggle("is-active", p.dataset.panel === name));
   document.querySelectorAll(".dash-nav a[data-nav]").forEach((a) => {
     const on = a.dataset.nav === name;
@@ -659,8 +662,10 @@ async function renderOverview() {
     else if (lastAuth.offline) { setTxt("dbAccount", "نامشخص"); setTxt("dbAccountSub", "اتصال به sub-ify.site برقرار نشد"); }
     else { setTxt("dbAccount", "وارد نشده"); setTxt("dbAccountSub", lastAuth.required ? "ورود لازم است" : "ورود اختیاری است"); }
 
-    const engine = pd_settings.engine === "chunked" ? "Chunked fallback" : "Live Translate";
-    const route = subtitleRouteLabel(pd_settings);
+    const isWalletDub = pd_settings.dubWallet === true || ((pd_settings.subtitleProvider || "subify") === "subify" && pd_settings.dubPersonalExplicit !== true);
+    const engine = isWalletDub ? "Subify Server (کیف پول)" : (pd_settings.engine === "chunked" ? "Chunked (کلید شخصی)" : "Gemini Live (کلید شخصی)");
+    const tierLbl = pd_settings.subifyModel === "subify-lite" ? "Subify Lite" : "Subify Pro";
+    const route = (pd_settings.subtitleProvider || "subify") === "subify" ? ("Subify Server · " + tierLbl) : subtitleRouteLabel(pd_settings);
     setTxt("dbEngine", engine);
     setTxt("dbEngineSub", "ترجمهٔ زیرنویس: " + route);
     setTxt("extEngine", engine);
@@ -727,8 +732,9 @@ async function loadFreeAiNote() {
   if (!note) return;
   try {
     const { pd_settings = {} } = await browser.storage.local.get("pd_settings");
-    if (String(pd_settings.apiKey || "").trim()) {
-      note.textContent = tNote("کلید خودت ذخیره شده؛ درخواست‌ها با کلید تو می‌روند و از کیف پول Subify کم نمی‌شوند.");
+    const provNow = pd_settings.subtitleProvider || "subify";
+    if (provNow !== "subify") {
+      note.textContent = tNote("موتور روی کلید شخصی تنظیم شده؛ درخواست‌ها با کلید خودت می‌روند و از کیف پول Subify کم نمی‌شود.");
       return;
     }
     const [s, w] = await Promise.all([
@@ -810,22 +816,55 @@ window.SubifyUI?.register({"en": {"پنل مدیریت افزونه · حساب�
   const fmt=(n)=>Math.round(n).toLocaleString(locale());
   const send=(path)=>browser.runtime.sendMessage({type:'subify-api',path}).catch(()=>({ok:false}));
   const tomanOf=(o,name)=>{if(!o)return null;if(typeof o[name+'_toman']==='number')return o[name+'_toman'];if(typeof o[name+'_micro']==='number')return o[name+'_micro']/1e6;return null;};
-  function renderPrices(st){
+  function paintOptTierBtns(activeId){
+    const proBtn=$('optTierPro'), liteBtn=$('optTierLite');
+    const isLite=String(activeId||'').toLowerCase()==='subify-lite';
+    if(proBtn){ proBtn.classList.toggle('is-on',!isLite); proBtn.setAttribute('aria-pressed',String(!isLite)); }
+    if(liteBtn){ liteBtn.classList.toggle('is-on',isLite); liteBtn.setAttribute('aria-pressed',String(isLite)); }
+  }
+  async function selectOptTier(tierId){
+    const {pd_settings={}}=await browser.storage.local.get('pd_settings');
+    await browser.storage.local.set({pd_settings:{...pd_settings,subtitleProvider:'subify',subifyModel:tierId}});
+    paintOptTierBtns(tierId);
+    paintEngineChoice('subify');
+  }
+  $('optTierPro')?.addEventListener('click',()=>selectOptTier('subify-pro'));
+  $('optTierLite')?.addEventListener('click',()=>selectOptTier('subify-lite'));
+  browser.storage.local.get('pd_settings').then(({pd_settings={}})=>paintOptTierBtns(pd_settings.subifyModel||'subify-pro')).catch(()=>{});
+
+  function renderPrices(pl){
     const host=$('mhPriceRows');
     host.textContent='';
-    const rows=st&&st.pick&&Array.isArray(st.pick.models)?st.pick.models.filter(r=>r&&r.allowed&&typeof r.toman_per_minute==='number'):[];
-    if(!rows.length){const n=document.createElement('small');n.className='hint';n.textContent='قیمت‌ها در دسترس نیست.';host.appendChild(n);return;}
-    rows.forEach(r=>{
+    const tiers=(pl&&pl.enabled&&Array.isArray(pl.tiers)&&pl.tiers.length)?pl.tiers:[];
+    const filmOf=(t)=>{
+      let p=Number(t&&t.price_toman_per_film);
+      if(!(isFinite(p)&&p>0)){ const p1k=Number(t&&t.price_toman_per_1k_lines); if(isFinite(p1k)&&p1k>0) p=p1k*1.35; }
+      return (isFinite(p)&&p>0)?Math.max(1000,Math.round(p/1000)*1000):null;
+    };
+    if(!tiers.length){
+      const n=document.createElement('small');n.className='hint';n.textContent='تعرفه از سرور در دسترس نیست.';host.appendChild(n);return;
+    }
+    const seen={};
+    tiers.forEach(t=>{
+      const id=String(t&&t.id||'').toLowerCase();
+      if((id!=='subify-pro'&&id!=='subify-lite')||seen[id]) return;
+      seen[id]=true;
+      const pVal=filmOf(t);
+      const labelTxt=id==='subify-lite'?'Subify Lite':'Subify Pro';
+      const priceStr=pVal!==null?(fmt(pVal)+' تومان'):'—';
+      if(id==='subify-pro'&&$('optTierProPrice')) $('optTierProPrice').textContent='هر فیلم: '+priceStr;
+      if(id==='subify-lite'&&$('optTierLitePrice')) $('optTierLitePrice').textContent='هر فیلم: '+priceStr;
       const line=document.createElement('div');line.className='mh-price-row';
-      const name=document.createElement('span');name.textContent=r.model;
-      const price=document.createElement('b');price.textContent=fmt(r.toman_per_minute);
-      const unit=document.createElement('span');unit.className='mh-unit';unit.textContent='تومان';
+      const name=document.createElement('span');name.textContent=labelTxt;
+      const price=document.createElement('b');price.textContent=pVal!==null?fmt(pVal):'—';
+      const unit=document.createElement('span');unit.className='mh-unit';unit.textContent=pVal!==null?'تومان':'';
       const cell=document.createElement('span');cell.append(price,' ',unit);
       line.append(name,cell);host.appendChild(line);
     });
   }
   async function load(){
-    const [w,st]=await Promise.all([send('/auth/wallet.php'),send('/auth/ai.php?action=state')]);
+    const [w,plRes]=await Promise.all([send('/auth/wallet.php'),send('/sfy-translate.php?action=status')]);
+    const st=plRes;
     const signedIn=!!(w&&w.ok&&w.json&&w.json.ok!==false);
     const state=st&&st.ok&&st.json&&st.json.ok!==false?st.json:null;
     const status=$('mhStatus');
