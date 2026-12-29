@@ -31,8 +31,8 @@
 |---|---|
 | 🎬 **Live subtitle translation** | YouTube and web videos, bilingual view, bundled Persian fonts |
 | ⚙️ **Two engines** | **Subify Pro** and **Subify Lite**, with cinema-grade V5.2 quality |
-| 📄 **SRT / VTT translation** | Online in the Web App, with an automatic film glossary and checkpoint resume |
-| 🎙️ **AI dubbing** | From subtitles; for videos without them, speech → text → translation → voice (Chrome and Web App) |
+| 📄 **SRT / VTT translation** | Online in the Web App, with an automatic film glossary and checkpoint resume; the extension also loads a file onto a video and translates it |
+| 🎙️ **AI dubbing** | From subtitles; for videos without them, speech → text → translation → voice (on Firefox, only where the site allows audio capture) |
 | 📚 **Language learning** | Tap a word for its meaning in context and IPA, SRS flashcards, sentence grammar |
 | 🧠 **Study tools** | Study Pack & Quiz, meeting minutes, Reels/Shorts extraction |
 | 🔑 **Your choice of backend** | Subify Server (pay-as-you-go Toman wallet, no required subscription) or your own key: Gemini, OpenRouter, OpenAI, custom API |
@@ -43,9 +43,9 @@
 |---|:---:|:---:|:---:|
 | Subtitles on the video page | ✅ | ✅ | — |
 | Full-page translation | ✅ | ✅ | — |
-| SRT / VTT file translation | — | — | ✅ |
+| SRT / VTT file translation | ✅ | ✅ | ✅ |
 | Dubbing from subtitles | ✅ | ✅ | ✅ |
-| Dubbing without subtitles (speech-to-text) | ✅ | — | ✅ |
+| Dubbing without subtitles (speech-to-text) | ✅ | ✅ (site-dependent) | ✅ |
 
 The Firefox extension is listed as **Subify Lite** (the add-on name, not the engine).
 
