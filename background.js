@@ -1,4 +1,4 @@
-if (typeof importScripts === "function") importScripts("sfy-consent-gate.js");
+if (typeof importScripts === "function") importScripts("sfy-consent-gate.js", "sfy-style-director.js");
 var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser global; same APIs live on chrome.*
 
 // Subify — background service worker
@@ -23,7 +23,9 @@ async function openWhatsNewIfNeeded(force = false) {
 }
 
 browser.runtime.onInstalled.addListener((details) => {
-  if (details.reason === "update") {
+  if (details.reason === "install") {
+    try { browser.tabs.create({ url: browser.runtime.getURL("onboarding.html") }).catch(() => {}); } catch (_) {}
+  } else if (details.reason === "update") {
     browser.storage.local.set({ [WHATSNEW_SEEN_KEY]: "" }).then(() => openWhatsNewIfNeeded(true)).catch(() => {});
   }
 });
@@ -85,12 +87,14 @@ const MODEL_MIGRATIONS = {
   "gemini-2.5-flash-tts": "gemini-3.1-flash-tts-preview",
   "gemini-2.5-pro-tts": "gemini-3.1-flash-tts-preview"
 };
-const STT_FALLBACKS = ["gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-3-flash"];
+const STT_FALLBACKS = ["gemini-transcribe-1", "gemini-transcribe", "gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-3-flash"];
 // Current TTS model first, classic flash as one backstop. If both fail for a key,
 // synthesizeWithFullFallback discovers a working model from the key itself rather
 // than blindly trying more hardcoded names (which is how the stale
 // "gemini-2.5-pro-tts not found" message reached a user).
 const TTS_FALLBACKS = [
+  "gemini-3.8-flash-tts",
+  "gemini-3.8-flash-lite-tts",
   "gemini-3.1-flash-tts-preview",
   "gemini-2.5-flash-preview-tts"
 ];
@@ -739,10 +743,14 @@ async function startDubbing(tabId, opts = {}) {
     // fromAudio ("بله، بساز" in wallet mode): capture the tab's audio and send the clips to Subify Server's speech to text.
     const walletStt = opts.fromAudio === true && dubWalletMode(baseSettings);
     if (dubWalletMode(baseSettings) && !walletStt) {
-      // Wallet dubbing: the tab's page player speaks the subtitle lines (subtitle-overlay.js). No capture engine runs.
+      // Wallet dubbing: auto-enable subtitles so cues load & translate immediately, then start page wallet dub player.
       await setState({ tabId, error: "", active: true, startedAt: Date.now(), queueDepth: 0, level: 0 });
-      await browser.storage.local.set({ subify_dubbing_enabled: true });
-      await browser.tabs.sendMessage(tabId, { type: "subify-wallet-dub-toggle", enabled: true }).catch(() => {});
+      await browser.storage.local.set({ subify_subtitle_enabled: true, subify_dubbing_enabled: true });
+      browser.tabs.sendMessage(tabId, { type: "subify-enable-subtitles" }).catch(() => {});
+      await browser.tabs.sendMessage(tabId, { type: "subify-wallet-dub-toggle", enabled: true, audioEnabled: baseSettings.dubbingAudioEnabled !== false, fromAudio: opts.fromAudio === true }).catch(() => {});
+      browser.action.setBadgeText({ text: "فا" });
+      browser.action.setBadgeBackgroundColor({ color: "#0e7a5f" });
+      await recordStats({ sessions: 1 });
       return;
     }
     // dubbingAudioEnabled:false = "captions only" — see offscreen.js's playLiveAudio().
@@ -779,7 +787,10 @@ async function startDubbing(tabId, opts = {}) {
     await ensureOffscreen();
     await log("Offscreen ready: sending start command");
 
-    const res = await browser.runtime.sendMessage({ type: "offscreen-start", streamId, settings });
+    const sfLive = await browser.storage.local.get("subify_settings").catch(() => ({}));
+    const sfL = sfLive.subify_settings || {};
+    const liveSettings = { ...settings, translationTone: sfL.translationTone || "movies", vocalDirection: sfL.vocalDirection !== false };
+    const res = await browser.runtime.sendMessage({ type: "offscreen-start", streamId, settings: liveSettings });
     if (!res || !res.ok) throw new Error((res && res.error) || "Offscreen did not confirm capture");
 
     // offscreen.js's capturedSec (used for live-cue/live-hold timestamps) counts
@@ -793,7 +804,7 @@ async function startDubbing(tabId, opts = {}) {
     browser.tabs.sendMessage(tabId, { type: "subify-enable-subtitles" }).catch(() => {});
 
     // The page speaks the lines it gets back from speech to text (subtitle-overlay.js walletDub).
-    if (walletStt) browser.tabs.sendMessage(tabId, { type: "subify-wallet-dub-toggle", enabled: true }).catch(() => {});
+    if (walletStt) browser.tabs.sendMessage(tabId, { type: "subify-wallet-dub-toggle", enabled: true, audioEnabled: baseSettings.dubbingAudioEnabled !== false, fromAudio: false }).catch(() => {});
     await browser.storage.local.set({ subify_dubbing_enabled: true });
     await setState({ active: true });
     browser.action.setBadgeText({ text: "فا" });
@@ -807,7 +818,7 @@ async function startDubbing(tabId, opts = {}) {
   }
 }
 
-// Wallet dubbing: one Persian line spoken by Subify Server's voice (auth/audio.php, eleven-v4-turbo). No personal key is used.
+// Wallet dubbing: one line spoken by Subify Server's active Admin Panel voice (auth/audio.php). No personal key is used.
 // Returns the MP3 as base64. Errors carry a code of SUBIFY_FREE_AI_TEXT.
 function subifyBytesToB64(buf) {
   const u = new Uint8Array(buf);
@@ -816,44 +827,76 @@ function subifyBytesToB64(buf) {
   return btoa(s);
 }
 async function subifyDubSpeech(msg) {
-  const text = String(msg.text || "").trim();
-  if (!text) throw subifyFreeAiError("failed");
+  const rawText = String(msg.text || "").trim();
+  if (!rawText) throw subifyFreeAiError("failed");
   const speed = Math.min(1.45, Math.max(1, Number(msg.speed) || 1));
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 30000);
-  try {
-    const res = await fetch(SUBIFY_SITE + "/auth/audio.php?action=speech", {
-      method: "POST",
-      signal: ctl.signal,
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        text,
-        model: "eleven-v4-turbo",
-        speed: Math.round(speed * 100) / 100,
-        gender: msg.gender === "female" ? "female" : "male",
-        title: String(msg.title || "dub").slice(0, 120),
-        source: String(msg.source || "").slice(0, 120)
-      })
-    });
-    if (!res.ok) {
-      let code = SUBIFY_FREE_AI_STATUS_CODES[res.status] || "failed";
-      try {
-        const j = await res.json();
-        if (j && j.error === "member_limit") code = "quota";
-        if (j && j.error === "global_limit") code = "capacity";
-        if (j && j.error === "insufficient_balance") code = "dub_balance";
-      } catch (_) {}
-      throw subifyFreeAiError(code);
+  const stStore = await browser.storage.local.get(["pd_settings", "subify_settings"]).catch(() => ({}));
+  const pdS = stStore.pd_settings || {};
+  const sfS = stStore.subify_settings || {};
+  const dir = globalThis.SubifyStyleDirector;
+  const meta = (dir && dir.getServerStyleMeta) ? dir.getServerStyleMeta(sfS.translationTone || "movies") : { tone: "expressive", scene: "cinema" };
+  const text = (dir && dir.polishPersianForSpeech) ? dir.polishPersianForSpeech(rawText, sfS.vocalDirection !== false) : rawText;
+  const chosenModel = String(msg.model || pdS.subifyTtsModel || "").trim();
+  const uniqSrc = (String(msg.source || "ext-dub").slice(0, 64) + ":" + Date.now().toString(36) + ":" + Math.random().toString(36).slice(2, 6)).slice(0, 120);
+  const payload = {
+    text,
+    speed: Math.round(speed * 100) / 100,
+    gender: msg.gender === "female" ? "female" : "male",
+    tone: meta.tone,
+    scene: meta.scene,
+    title: String(msg.title || "dub").slice(0, 120),
+    source: uniqSrc
+  };
+  if (chosenModel) payload.model = chosenModel;
+  const tok = subifyApi && typeof subifyApi.siteToken === "function" ? await subifyApi.siteToken() : "";
+  const hdrs = { "Content-Type": "application/json", "Accept": "audio/mpeg, application/json" };
+  if (tok) hdrs["X-Sfy-Token"] = tok;
+  const runOnce = async () => {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 30000);
+    try {
+      const res = await fetch(SUBIFY_SITE + "/auth/audio.php?action=speech", {
+        method: "POST",
+        signal: ctl.signal,
+        credentials: "include",
+        headers: hdrs,
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        let code = SUBIFY_FREE_AI_STATUS_CODES[res.status] || "failed";
+        try {
+          const j = await res.json();
+          if (j && j.error === "member_limit") code = "quota";
+          if (j && j.error === "global_limit") code = "capacity";
+          if (j && j.error === "insufficient_balance") code = "dub_balance";
+          if (j && (j.error === "auth" || j.error === "auth_required")) code = "auth";
+        } catch (_) {}
+        throw subifyFreeAiError(code);
+      }
+      const ct = String(res.headers.get("content-type") || "").toLowerCase();
+      if (ct.includes("application/json")) {
+        const j = await res.json().catch(() => ({}));
+        const b64 = j && (j.audio_base64 || j.audio || j.data);
+        if (!b64) throw subifyFreeAiError("empty");
+        return { mp3B64: String(b64), model: res.headers.get("X-Sfy-Tts-Model") || "" };
+      }
+      const buf = await res.arrayBuffer();
+      if (!buf.byteLength) throw subifyFreeAiError("empty");
+      return { mp3B64: subifyBytesToB64(buf), model: res.headers.get("X-Sfy-Tts-Model") || "" };
+    } catch (e) {
+      if (e && e.code) throw e;
+      throw subifyFreeAiError("network");
+    } finally {
+      clearTimeout(timer);
     }
-    const buf = await res.arrayBuffer();
-    if (!buf.byteLength) throw subifyFreeAiError("empty");
-    return { mp3B64: subifyBytesToB64(buf), model: res.headers.get("X-Sfy-Tts-Model") || "" };
-  } catch (e) {
-    if (e && e.code) throw e;
-    throw subifyFreeAiError("network");
-  } finally {
-    clearTimeout(timer);
+  };
+  try {
+    return await runOnce();
+  } catch (err1) {
+    const c1 = String(err1 && err1.code || "");
+    if (c1 === "auth" || c1 === "dub_balance" || c1 === "disabled" || c1 === "quota") throw err1;
+    await new Promise((r) => setTimeout(r, 750));
+    return await runOnce();
   }
 }
 
@@ -861,28 +904,41 @@ async function subifyDubSpeech(msg) {
 // Returns the text, which may be empty. Errors carry a code of SUBIFY_FREE_AI_TEXT.
 const SUBIFY_STT_ERROR_CODES = { insufficient_balance: "dub_balance", trial_budget: "trial_budget", price_unset: "price_unset", busy: "busy", member_limit: "quota", global_limit: "capacity" };
 async function subifyTranscribe(wavB64, title, source) {
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 60000);
-  try {
-    const res = await fetch(SUBIFY_SITE + "/auth/audio.php?action=transcribe", {
-      method: "POST",
-      signal: ctl.signal,
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ audio_base64: String(wavB64 || ""), mime: "audio/wav", title: String(title || "").slice(0, 120), source: String(source || "").slice(0, 120) })
-    });
-    if (!res.ok) {
-      let code = SUBIFY_FREE_AI_STATUS_CODES[res.status] || "failed";
-      try { const j = await res.json(); if (j && SUBIFY_STT_ERROR_CODES[j.error]) code = SUBIFY_STT_ERROR_CODES[j.error]; } catch (_) {}
-      throw subifyFreeAiError(subifyFreeAiCode(code));
+  const tok = subifyApi && typeof subifyApi.siteToken === "function" ? await subifyApi.siteToken() : "";
+  const hdrs = { "Content-Type": "application/json" };
+  if (tok) hdrs["X-Sfy-Token"] = tok;
+  const runOnce = async () => {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 60000);
+    try {
+      const res = await fetch(SUBIFY_SITE + "/auth/audio.php?action=transcribe", {
+        method: "POST",
+        signal: ctl.signal,
+        credentials: "include",
+        headers: hdrs,
+        body: JSON.stringify({ audio_base64: String(wavB64 || ""), mime: "audio/wav", title: String(title || "").slice(0, 120), source: String(source || "").slice(0, 120) })
+      });
+      if (!res.ok) {
+        let code = SUBIFY_FREE_AI_STATUS_CODES[res.status] || "failed";
+        try { const j = await res.json(); if (j && SUBIFY_STT_ERROR_CODES[j.error]) code = SUBIFY_STT_ERROR_CODES[j.error]; } catch (_) {}
+        throw subifyFreeAiError(subifyFreeAiCode(code));
+      }
+      const j = await res.json();
+      return String(j?.text || "").trim();
+    } catch (e) {
+      if (e && e.code) throw e;
+      throw subifyFreeAiError("network");
+    } finally {
+      clearTimeout(timer);
     }
-    const j = await res.json();
-    return String(j?.text || "").trim();
-  } catch (e) {
-    if (e && e.code) throw e;
-    throw subifyFreeAiError("network");
-  } finally {
-    clearTimeout(timer);
+  };
+  try {
+    return await runOnce();
+  } catch (err1) {
+    const c1 = String(err1 && err1.code || "");
+    if (c1 === "auth" || c1 === "dub_balance" || c1 === "disabled" || c1 === "quota" || c1 === "price_unset") throw err1;
+    await new Promise((r) => setTimeout(r, 800));
+    return await runOnce();
   }
 }
 
@@ -1048,20 +1104,8 @@ function subtitleItemsAndPrompt(cues, settings) {
       "(case-insensitive match on the source term):\n" +
       glossaryEntries.map(g => `- "${String(g.term).trim()}" -> "${String(g.translation).trim()}"`).join("\n") + "\n"
     : "";
-  // "auto" (default) keeps the speaker's own register. An explicit tone overrides it for every line.
-  const toneLine = settings?.translationTone === "formal"
-    ? "Override the speaker's natural register: render every single line in formal, polite, respectful language " +
-      "(formal pronouns/verb forms where the target language distinguishes them), even where the source speech " +
-      "is casual, slangy or blunt.\n"
-    : settings?.translationTone === "friendly"
-    ? "Override the speaker's natural register: render every single line in warm, casual, friendly everyday " +
-      "language (informal pronouns/verb forms where the target language distinguishes them), even where the " +
-      "source speech is formal or stiff.\n"
-    : settings?.translationTone === "academic"
-    ? "Override the speaker's natural register: render every single line the way it would sound in a formal " +
-      "academic presentation to a professor or committee — precise, neutral, third-person-distanced phrasing, " +
-      "correct technical/disciplinary terminology, no slang, no filler words, no contractions — even where the " +
-      "source speech itself is casual, rambling or colloquial.\n"
+  const toneLine = (globalThis.SubifyStyleDirector && typeof globalThis.SubifyStyleDirector.buildStyleRules === "function")
+    ? globalThis.SubifyStyleDirector.buildStyleRules(settings?.translationTone || "movies", lang, settings?.vocalDirection !== false)
     : "";
   // Extension rules that the r12 set does not state. Persian trailing full stops are removed after the reply (applyPersianPunctuation).
   const extra = [
@@ -1107,7 +1151,10 @@ function parseSubtitleResults(text, provider, lang = "fa", items = []) {
     catch (e) { throw subtitleParseError(provider, "no-usable-lines", raw, e.message); }
   }
   const out = SubifyAiRoute.attachTexts(items, texts).map(x => {
-    const t = stripTrailingPeriod(lang === "fa" ? applyPersianPunctuation(x.text) : x.text);
+    const baseT = lang === "fa" ? applyPersianPunctuation(x.text) : x.text;
+    const t = SubifyAiRoute && SubifyAiRoute.sanitizePersianLine
+      ? SubifyAiRoute.sanitizePersianLine(x.orig || x.source || "", baseT, lang)
+      : stripTrailingPeriod(baseT);
     // Keep `fa` as a compatibility alias because older UI/export code reads it.
     return { id: x.id, start: x.start, end: x.end, text: t, fa: t, translation: t };
   }).filter(x => x.id && x.text);
@@ -1401,11 +1448,13 @@ function pickVoice(settings, gender) {
 async function synthesizePersian(text, settings, model, voice, gender) {
   await ttsSlot();
   const url = `${GEMINI_BASE}/${model}:generateContent?key=${encodeURIComponent(settings.apiKey)}`;
-  const style = gender === "female"
-    ? "با صدای زنانه و لحن طبیعی گویندهٔ دوبله بخوان"
-    : "با لحن طبیعی و روان گویندهٔ دوبله بخوان";
+  const sfSync = await browser.storage.local.get("subify_settings").catch(() => ({}));
+  const sfCfg = sfSync.subify_settings || {};
+  const promptText = (globalThis.SubifyStyleDirector && typeof globalThis.SubifyStyleDirector.buildTtsPrompt === "function")
+    ? globalThis.SubifyStyleDirector.buildTtsPrompt(text, sfCfg.translationTone || "movies", gender, settings?.targetLanguage || sfCfg.targetLanguage || "fa", sfCfg.vocalDirection !== false)
+    : `${gender === "female" ? "با صدای زنانه و لحن طبیعی گویندهٔ دوبله بخوان" : "با لحن طبیعی و روان گویندهٔ دوبله بخوان"}: ${text}`;
   const body = {
-    contents: [{ role: "user", parts: [{ text: `${style}: ${text}` }] }],
+    contents: [{ role: "user", parts: [{ text: promptText }] }],
     generationConfig: {
       responseModalities: ["AUDIO"],
       speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } }
@@ -1428,11 +1477,13 @@ async function synthesizePersian(text, settings, model, voice, gender) {
 async function synthesizePersianStream(text, settings, model, voice, gender, onPacket) {
   await ttsSlot();
   const url = `${GEMINI_BASE}/${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(settings.apiKey)}`;
-  const style = gender === "female"
-    ? "با صدای زنانه و لحن طبیعی گویندهٔ دوبله بخوان"
-    : "با لحن طبیعی و روان گویندهٔ دوبله بخوان";
+  const sfSync = await browser.storage.local.get("subify_settings").catch(() => ({}));
+  const sfCfg = sfSync.subify_settings || {};
+  const promptText = (globalThis.SubifyStyleDirector && typeof globalThis.SubifyStyleDirector.buildTtsPrompt === "function")
+    ? globalThis.SubifyStyleDirector.buildTtsPrompt(text, sfCfg.translationTone || "movies", gender, settings?.targetLanguage || sfCfg.targetLanguage || "fa", sfCfg.vocalDirection !== false)
+    : `${gender === "female" ? "با صدای زنانه و لحن طبیعی گویندهٔ دوبله بخوان" : "با لحن طبیعی و روان گویندهٔ دوبله بخوان"}: ${text}`;
   const body = {
-    contents: [{ role: "user", parts: [{ text: `${style}: ${text}` }] }],
+    contents: [{ role: "user", parts: [{ text: promptText }] }],
     generationConfig: {
       responseModalities: ["AUDIO"],
       speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } }
@@ -1540,7 +1591,7 @@ async function handleChunk(msg) {
       await recordStats({ chunks: 1, seconds: msg.seconds });
       if (text) {
         await setState({ lastText: text });
-        if (st.tabId != null) browser.tabs.sendMessage(st.tabId, { type: "subify-generated-subtitle-cue", start: msg.startSec, end: msg.startSec + msg.seconds, text }).catch(() => {});
+        if (st.tabId != null) browser.tabs.sendMessage(st.tabId, { type: "subify-generated-subtitle-cue", start: msg.startSec, end: msg.startSec + msg.seconds, text, fromStt: true }).catch(() => {});
       }
       return;
     }
@@ -1585,6 +1636,7 @@ async function handleChunk(msg) {
       duckLevel: settings.duckLevel
     }).catch(() => {});
 
+    const fa = translation;
     const runStream = (m) => synthesizePersianStream(fa, settings, m, voice, gender, emit);
     const runOnce = async (m) => { emit(await synthesizePersian(fa, settings, m, voice, gender)); return 1; };
 
@@ -1920,9 +1972,9 @@ const SUBIFY_AUTH_ERROR = "استفادهٔ آزمایشی بدون ورود ت�
 const SUBIFY_SIGNIN_TEXT = "برای استفاده از Subify Server با Google یا GitHub وارد شو · Sign in with Google or GitHub to use Subify Server";
 // The engine a gated request will use: "own" when the user has a key for it (never gated), else "subify" (Subify Server).
 async function subifyEngineOf(type) {
-  // Dubbing and the live test run only on the user's own Gemini key.
-  if (type === "popup-test-live" || type === "subify-set-dubbing" || type === "subify-set-dubbing-audio") return "own";
+  if (type === "popup-test-live") return "own";
   const settings = await getSettings();
+  if (type === "subify-set-dubbing" || type === "subify-set-dubbing-audio") return dubWalletMode(settings) ? "subify" : "own";
   if (type === "subify-translate" || type === "popup-start") return subifyHasTextKey(settings, settings.subtitleProvider || "auto") ? "own" : "subify";
   const hasOwnKey = !!(settings.apiKey || settings.openRouterKey || settings.openaiKey || (getCustomProvider(settings) || {}).apiKey);
   return hasOwnKey ? "own" : "subify";
@@ -1999,7 +2051,7 @@ const SUBIFY_FREE_AI_TEXT = {
   quota: "اعتبار کیف پول Subify تمام شده؛ کیف پول را شارژ کن، سپس دوباره امتحان کن",
   capacity: "ظرفیت Subify Server الان پر است؛ کمی بعد دوباره امتحان کن",
   network: "اتصال به سرور Subify برقرار نشد؛ اینترنت را بررسی کن و دوباره امتحان کن",
-  upstream: "سرویس هوش مصنوعی Subify پاسخ نداد؛ چند دقیقه دیگر دوباره امتحان کن",
+  upstream: "سرویس ترجمه Subify موقتاً پاسخ نداد؛ روی تلاش دوباره بزن.",
   empty: "هوش مصنوعی جواب خالی داد؛ در پنل مدیریت «تست اتصال» را بزن و مدل دیگری انتخاب کن",
   failed: "ترجمه با Subify Server انجام نشد؛ دوباره امتحان کن",
   parse_error: "پاسخ هوش مصنوعی خوانده نشد؛ همین بخش دوباره ترجمه می‌شود",
@@ -2012,7 +2064,7 @@ const SUBIFY_FREE_AI_TEXT = {
 const SUBIFY_FREE_AI_STATUS_CODES = { 401: "auth", 402: "quota", 403: "disabled", 429: "capacity", 502: "upstream", 503: "capacity", 504: "upstream" };
 const SUBIFY_FREE_AI_HOLD_MS = 60000;
 // Personal-key dubbing needs a Gemini key. Wallet dubbing (dubWalletMode) needs none and is billed through auth/audio.php.
-const DUB_KEY_TEXT = "برای دوبله کلید Gemini شخصی لازم است";
+const DUB_KEY_TEXT = "حالت Gemini Live و دوبله با کلید شخصی نیازمند کلید شخصی Gemini است (برای دوبله با کیف پول Subify نیازی به کلید نیست).";
 let subifyFreeAiHold = { until: 0, code: "" };
 const subifyFreeAiFinishSeen = new Set();
 
@@ -2049,7 +2101,12 @@ function subifyHasTextKey(settings, provider) {
 }
 // Wallet dubbing runs when the Wallet switch is on, or when Subify Server is the AI provider and no personal Gemini key is saved.
 function dubWalletMode(settings) {
-  return !!settings.dubWallet || (!settings.apiKey && !subifyHasTextKey(settings, settings.subtitleProvider || "auto"));
+  const s = settings || {};
+  if (s.dubWallet === true) return true;
+  if (s.dubPersonalExplicit === true && !!s.apiKey) return false;
+  const prov = s.subtitleProvider || "subify";
+  if (prov === "subify") return true;
+  return !s.apiKey && !subifyHasTextKey(s, prov);
 }
 
 // One subtitle batch through the owner's key on the server. Throws an Error whose .code is a key of SUBIFY_FREE_AI_TEXT.
@@ -2198,7 +2255,171 @@ function subifyProgressStart(videoId, total) { Object.assign(subifyProgressState
 function subifyProgressAdd(n) { subifyProgressState.done = Math.min(subifyProgressState.total, subifyProgressState.done + n); subifyProgressWrite(false); }
 function subifyProgressDone() { subifyProgressState.done = subifyProgressState.total; subifyProgressWrite(true); }
 function subifyProgressFail() { subifyProgressWrite(true, true); }
+// ---------- v3.6.0: Subify Pro / Lite proxy client (24-line numbered JSON, Pass-1 Auto-Glossary, V5.2 SDH/Persian) ----------
+let subifyProLiteStatusMemo = { at: 0, json: null };
+const subifyPass1Cache = new Map(); // videoId -> { at, glossary, contextHint }
+
+async function subifyProLiteStatus(force = false) {
+  if (!force && subifyProLiteStatusMemo.json && Date.now() - subifyProLiteStatusMemo.at < 60000) {
+    return subifyProLiteStatusMemo.json;
+  }
+  try {
+    const r = await subifyApi.call({ path: "/sfy-translate.php?action=status", method: "GET", timeoutMs: 12000 });
+    const j = r && r.ok && r.json && r.json.ok ? r.json : null;
+    if (j) subifyProLiteStatusMemo = { at: Date.now(), json: j };
+    return j;
+  } catch (_) {
+    return subifyProLiteStatusMemo.json;
+  }
+}
+
+function subifyFlattenPass1(rawG) {
+  if (!rawG || typeof rawG !== "object") return { glossary: {}, contextHint: "" };
+  const flat = {};
+  const addMap = (obj) => {
+    if (!obj || typeof obj !== "object") return;
+    Object.keys(obj).forEach((k) => {
+      const v = obj[k];
+      if (typeof v === "string" && k.trim() && v.trim()) flat[k.trim()] = v.trim();
+    });
+  };
+  if (rawG.names && typeof rawG.names === "object") addMap(rawG.names);
+  if (rawG.terms && typeof rawG.terms === "object") addMap(rawG.terms);
+  if (!Object.keys(flat).length) addMap(rawG);
+  const ctx = [];
+  if (typeof rawG.genre === "string" && rawG.genre.trim()) ctx.push(rawG.genre.trim());
+  if (typeof rawG.addressing === "string" && rawG.addressing.trim()) ctx.push("Addressing: " + rawG.addressing.trim());
+  return { glossary: flat, contextHint: ctx.join(" | ").slice(0, 380) };
+}
+
+async function subifyGetPass1ForVideo(videoId, title, allCues) {
+  const key = String(videoId || "").trim();
+  if (!key || !Array.isArray(allCues) || allCues.length < 60) return { glossary: {}, contextHint: "" };
+  const hit = subifyPass1Cache.get(key);
+  if (hit && Date.now() - hit.at < 1800000) return hit;
+  const step = Math.max(1, Math.floor(allCues.length / 32));
+  const samples = [];
+  for (let i = 0; i < allCues.length && samples.length < 32; i += step) {
+    const c = SubifyAiRoute.cleanSdhSource(allCues[i] && allCues[i].text || "");
+    if (c) samples.push(c);
+  }
+  const recurringNames = SubifyAiRoute.extractRecurringEntities(allCues, 45);
+  try {
+    const r = await subifyApi.call({
+      path: "/sfy-translate.php?action=pass1",
+      method: "POST",
+      body: { title: String(title || key), sampleLines: samples, recurringNames },
+      timeoutMs: 14000
+    });
+    const parsed = (r && r.ok && r.json && r.json.ok && r.json.glossary) ? subifyFlattenPass1(r.json.glossary) : { glossary: {}, contextHint: "" };
+    const entry = { at: Date.now(), glossary: parsed.glossary, contextHint: parsed.contextHint };
+    subifyPass1Cache.set(key, entry);
+    if (subifyPass1Cache.size > 20) subifyPass1Cache.delete(subifyPass1Cache.keys().next().value);
+    return entry;
+  } catch (_) {
+    return { glossary: {}, contextHint: "" };
+  }
+}
+
+async function subifyProLiteTranslateBatch(batch, settings, tier, opts = {}) {
+  const safeTier = String(tier || "").toLowerCase() === "subify-lite" ? "subify-lite" : "subify-pro";
+  const tgt = targetLangCode(settings);
+  const inputMap = {};
+  const emptyIdx = new Set();
+  batch.forEach((c, idx) => {
+    const k = String(idx + 1);
+    const cleaned = SubifyAiRoute.cleanSdhSource(c && c.text || "");
+    if (!cleaned) emptyIdx.add(idx);
+    else inputMap[k] = cleaned;
+  });
+  if (!Object.keys(inputMap).length) return [];
+
+  // Zero-cost same-language guard: never burn wallet translating Persian subtitles into Persian!
+  if (tgt === "fa" && SubifyAiRoute.isMostlyPersian(Object.values(inputMap).join(" "))) {
+    return batch.map((c, idx) => {
+      if (emptyIdx.has(idx)) return null;
+      const t = SubifyAiRoute.sanitizePersianLine(c.text, inputMap[String(idx + 1)], tgt);
+      return t ? { id: String(c.id), start: c.start, end: c.end, text: t, fa: t, translation: t } : null;
+    }).filter(Boolean);
+  }
+
+  const userGloss = {};
+  if (Array.isArray(settings && settings.glossary)) {
+    settings.glossary.slice(0, 40).forEach((g) => {
+      if (g && g.src && g.dst) userGloss[String(g.src).trim()] = String(g.dst).trim();
+      else if (g && g.term && g.translation) userGloss[String(g.term).trim()] = String(g.translation).trim();
+    });
+  }
+  const mergedGlossary = Object.assign({}, userGloss, (opts.glossary && typeof opts.glossary === "object") ? opts.glossary : {});
+  const r = await subifyApi.call({
+    path: "/sfy-translate.php",
+    method: "POST",
+    timeoutMs: 65000,
+    body: {
+      tier: safeTier,
+      lines: inputMap,
+      context: opts.context || (settings && settings.translationTone) || "Auto-detect from dialogue",
+      glossary: mergedGlossary,
+      prevContext: Array.isArray(opts.prevContext) ? opts.prevContext.slice(-2) : [],
+      nextContext: Array.isArray(opts.nextContext) ? opts.nextContext.slice(0, 2) : [],
+      targetLang: tgt,
+      withTone: false
+    }
+  });
+  if (!r || !r.ok || !r.json || !r.json.ok || !r.json.translations) {
+    const errCode = (r && r.json && r.json.error) || "";
+    if (r && r.status === 401 || errCode === "auth_required") throw subifyFreeAiError("auth");
+    if (r && r.status === 402 || errCode === "insufficient_credit") throw subifyFreeAiError("no_credits");
+    if (r && r.status === 429 || errCode === "rate_limited") throw subifyFreeAiError("capacity");
+    if (r && r.status === 0) throw subifyFreeAiError("network");
+    throw subifyFreeAiError("upstream");
+  }
+  const tMap = r.json.translations;
+  const out = [];
+  batch.forEach((c, idx) => {
+    if (emptyIdx.has(idx)) return;
+    const rawTr = tMap[String(idx + 1)];
+    if (typeof rawTr !== "string") return;
+    const cleanedTr = SubifyAiRoute.sanitizePersianLine(c.text, rawTr, tgt);
+    if (cleanedTr) out.push({ id: String(c.id), start: c.start, end: c.end, text: cleanedTr, fa: cleanedTr, translation: cleanedTr });
+  });
+  return out;
+}
+
 async function subifyManagedBatches(cues, settings, videoId, opts = {}) {
+  // v3.6.0: Prefer Subify Pro / Subify Lite exclusive server tiers when active in wp-admin
+  const plStatus = await subifyProLiteStatus(false);
+  if (plStatus && plStatus.enabled && Array.isArray(plStatus.tiers) && plStatus.tiers.length) {
+    const tierIds = plStatus.tiers.map(t => String(t && t.id || "").toLowerCase()).filter(Boolean);
+    const wantedTier = String(settings.subifyModel || "").toLowerCase();
+    const activeTier = tierIds.includes(wantedTier) ? wantedTier : (tierIds.includes("subify-pro") ? "subify-pro" : tierIds[0]);
+    const onBatchPl = typeof opts.onBatch === "function" ? opts.onBatch : () => {};
+    const pass1 = await subifyGetPass1ForVideo(videoId, opts.title || videoId, cues);
+    const chunks = SubifyAiRoute.groupCues(cues, Infinity, 24);
+    const resultsPl = [];
+    let haltPl = "", failedPl = 0, lastCodePl = "";
+    for (let ci = 0; ci < chunks.length && !haltPl; ci++) {
+      const batch = chunks[ci];
+      const prevCtx = resultsPl.slice(-2).map(x => String(x && x.text || "")).filter(Boolean);
+      const nextCtx = ci + 1 < chunks.length ? chunks[ci + 1].slice(0, 2).map(x => String(x && x.text || "")).filter(Boolean) : [];
+      let got = null;
+      for (let att = 0; att < 2; att++) {
+        try {
+          got = await subifyProLiteTranslateBatch(batch, settings, activeTier, { prevContext: prevCtx, nextContext: nextCtx, glossary: pass1.glossary, context: pass1.contextHint });
+          break;
+        } catch (errPl) {
+          const ec = subifyFreeAiCode(errPl && errPl.code);
+          if (ec === "auth" || ec === "no_credits" || ec === "disabled") { haltPl = ec === "no_credits" ? "balance_empty" : ec; break; }
+          lastCodePl = ec;
+          if (att === 0) await new Promise(r => setTimeout(r, 900));
+        }
+      }
+      if (Array.isArray(got) && got.length) { resultsPl.push(...got); onBatchPl(got); }
+      else if (!haltPl && got === null) { failedPl++; }
+    }
+    return { results: resultsPl, halt: haltPl, failed: failedPl, lastCode: lastCodePl };
+  }
+
   const st0 = await subifyStateRead();
   const row = SubifyAiRoute.pickRow(st0, settings.subifyModel || "");
   const model = row ? row.model : (settings.subifyModel || "");
@@ -2567,7 +2788,9 @@ async function subifyPracticeFree(req) {
   const temperature = Math.min(Math.max(Number(req.temperature) || 0.4, 0), 1);
   const maxTokens = Math.min(Math.max(Number(req.maxTokens) || 2048, 256), 8192);
   const body = { install: await telemetryInstallId(), feature, source: "", kind: String(req.kind || ""), messages, temperature, max_tokens: maxTokens };
-  body.model = String(req.model || "").slice(0, 120);
+  // Rule 5: Study pack / summary / quiz / practice ALWAYS use admin-panel default model, NEVER subify-pro or subify-lite!
+  const reqMod = String(req.model || "").trim();
+  body.model = (SubifyAiRoute && SubifyAiRoute.isSubifyTier && SubifyAiRoute.isSubifyTier(reqMod)) ? "" : reqMod.slice(0, 120);
   const r = await subifyApi.call({ path: "/auth/ai.php?action=chat", method: "POST", body, timeoutMs: PRACTICE_TIMEOUT_MS });
   if (r.status === 0) return { ok: false, code: "network", error: SubifyAiRoute.FREE_TEXT.network };
   if (!r.ok) return SubifyAiRoute.freeFailure(r.status, r.json, feature);
@@ -3103,14 +3326,45 @@ browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         sendResponse({ ok: true, state });
         break;
       }
+      case "subify-audio-stt-chunk": {
+        try {
+          const settings = await getSettings();
+          const wavB64 = String(msg.wavB64 || "");
+          if (!wavB64) { sendResponse({ ok: false, error: "صدایی دریافت نشد" }); break; }
+          const startSec = Math.max(0, Number(msg.startSec) || 0);
+          const secDur = Math.max(0.5, Math.min(12, Number(msg.seconds) || 4));
+          const title = String(msg.title || msg.videoId || "video").slice(0, 120);
+          const srcKey = ("stt:" + String(msg.videoId || "vid").slice(0, 32) + ":" + Math.round(startSec * 1000)).slice(0, 120);
+          if (dubWalletMode(settings)) {
+            const text = await subifyTranscribe(wavB64, title, srcKey);
+            await recordStats({ chunks: 1, seconds: secDur }).catch(() => {});
+            sendResponse({ ok: true, text: String(text || "").trim(), translation: "", start: startSec, end: startSec + secDur });
+          } else {
+            if (!settings.apiKey) { sendResponse({ ok: false, code: "auth", error: DUB_KEY_TEXT }); break; }
+            const res = await withModelFallback(settings, "sttModel", STT_FALLBACKS, (m) => transcribeAndTranslate(wavB64, settings, m));
+            await recordStats({ sttCalls: 1, chunks: 1, seconds: secDur }).catch(() => {});
+            sendResponse({ ok: true, text: String(res?.source || "").trim(), translation: String(res?.translation || "").trim(), start: startSec, end: startSec + secDur });
+          }
+        } catch (e) {
+          const errCode = subifyFreeAiCode(e && e.code);
+          const friendly = SUBIFY_FREE_AI_TEXT[errCode] || "سرویس تبدیل گفتار به متن موقتاً پاسخ نداد؛ دوباره تلاش کن.";
+          if (errCode === "dub_balance" || errCode === "auth") {
+            await (typeof stopDubbing === "function" ? stopDubbing(errCode) : stopFirefoxCaptionDubbing(errCode));
+            await setState({ error: friendly });
+          }
+          sendResponse({ ok: false, code: errCode, error: friendly });
+        }
+        break;
+      }
       case "subify-dub-speech": {
         try {
           const r = await subifyDubSpeech(msg);
           sendResponse({ ok: true, mp3B64: r.mp3B64, model: r.model });
         } catch (e) {
-          // The wallet is empty: wallet dubbing stops and the reason shows in the popup.
-          if (e && e.code === "dub_balance") { await stopDubbing("wallet balance is empty"); await setState({ error: SUBIFY_FREE_AI_TEXT.dub_balance }); }
-          sendResponse({ ok: false, error: String(e.code || e.message || e) });
+          const errCode = subifyFreeAiCode(e && e.code);
+          const friendly = SUBIFY_FREE_AI_TEXT[errCode] || "سرویس صدای دوبله موقتاً پاسخ نداد؛ دوباره تلاش کن.";
+          if (errCode === "dub_balance" || errCode === "auth") { await stopDubbing(errCode); await setState({ error: friendly }); }
+          sendResponse({ ok: false, code: errCode, error: friendly });
         }
         break;
       }
@@ -3131,10 +3385,20 @@ browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         break;
       }
       case "subify-set-dubbing-audio": {
-        // Live-toggle the "captions only" preference without restarting the
-        // whole capture session, when dubbing is already running.
+        // Works for BOTH Wallet Dubbing (page player) and Offscreen Live Dubbing!
+        const en = Boolean(msg.enabled);
+        const sNow = await getSettings();
+        await browser.storage.local.set({ pd_settings: { ...sNow, dubbingAudioEnabled: en } }).catch(() => {});
+        const stNow = await getState().catch(() => ({}));
+        if (stNow && stNow.tabId != null) {
+          browser.tabs.sendMessage(stNow.tabId, { type: "subify-wallet-dub-audio-toggle", enabled: en }).catch(() => {});
+        }
+        if (dubWalletMode(sNow)) {
+          sendResponse({ ok: true, enabled: en });
+          break;
+        }
         try {
-          const r = await browser.runtime.sendMessage({ type: "offscreen-set-dubbing", enabled: Boolean(msg.enabled) });
+          const r = await browser.runtime.sendMessage({ type: "offscreen-set-dubbing", enabled: en });
           sendResponse({ ok: true, ...r });
         } catch (e) { sendResponse({ ok: false, error: String(e.message || e) }); }
         break;
@@ -3322,7 +3586,7 @@ browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     "subify-test-key", "subify-test-openai", "subify-test-openrouter",
     "subify-test-custom", "subify-list-custom-models",
     "popup-get-status", "subify-open-options", "popup-test-live", "popup-self-test",
-    "subify-set-dubbing", "subify-set-dubbing-audio", "subify-dub-speech",
+    "subify-set-dubbing", "subify-set-dubbing-audio", "subify-dub-speech", "subify-audio-stt-chunk",
     "subify-vocab-enrich", "subify-vocab-batch", "subify-grammar", "subify-vocab-grammar", "subify-vocab-list", "subify-account-videos", "subify-vocab-grade", "subify-roleplay-save", "subify-page-translate", "subify-ai-generate", "subify-roleplay-memo"
   ]);
   return requestTypes.has(msg?.type);

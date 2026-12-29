@@ -1,10 +1,10 @@
 {
   "manifest_version": 2,
-  "name": "Subify Lite",
-  "short_name": "Subify lite",
-  "version": "2.13.0",
-  "description": "ترجمه مستقیم زیرنویس زمان‌بندی‌شده YouTube با Cache ابری پایدار، ترجمه پیش‌دستانه و خروجی SRT، VTT و TXT.",
-  "homepage_url": "https://sub-ify.site/privacy",
+  "name": "__MSG_extName__",
+  "short_name": "Subify",
+  "version": "4.4.1",
+  "description": "__MSG_extDesc__",
+  "homepage_url": "https://sub-ify.site/",
   "options_page": "options.html",
   "background": {
     "scripts": [
@@ -14,6 +14,7 @@
       "trial-core.js",
       "ai-route-core.js",
       "subify-api-core.js",
+      "sfy-style-director.js",
       "background.js"
     ],
     "persistent": false
@@ -84,6 +85,7 @@
       "js": [
         "sfy-dubsync.js",
         "learning-core.js",
+        "sfy-style-director.js",
         "subtitle-overlay.js"
       ],
       "css": [
@@ -150,5 +152,6 @@
   "optional_permissions": [
     "https://*/*",
     "http://*/*"
-  ]
+  ],
+  "default_locale": "en"
 }

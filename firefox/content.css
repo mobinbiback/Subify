@@ -295,3 +295,100 @@ button.subify-transcript-time:hover,button.subify-transcript-time:focus-visible{
   background:rgba(255,255,255,.05);color:var(--sp-text);font:500 12px/1.4 "Vazirmatn",sans-serif;text-align:start;cursor:pointer;
 }
 .subify-panel-ai-menu button:hover{background:rgba(255,255,255,.12);color:#8FF3FF;}
+
+
+/* ==========================================================================
+   Subify 3.0 — Liquid Glass In-Player Control Panel & New Tools
+   ========================================================================== */
+.subify-player-panel {
+  width: 284px !important;
+  border-radius: 20px !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background: linear-gradient(160deg, rgba(16, 22, 38, 0.86), rgba(7, 10, 18, 0.90)) !important;
+  backdrop-filter: blur(22px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+  font-family: "IRANYekanX", "Vazirmatn", Tahoma, sans-serif !important;
+  animation: sfyPanelPopV3 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.subify-player-panel::before {
+  background: linear-gradient(90deg, transparent, rgba(139, 116, 255, 0.9), rgba(91, 140, 255, 0.65), transparent) !important;
+}
+.subify-panel-v3-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px 12px 4px;
+}
+.subify-panel-v3-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e9edf6;
+  font: 700 11px/1.2 "IRANYekanX", "Vazirmatn", Tahoma, sans-serif;
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s, border-color 0.18s, box-shadow 0.18s;
+}
+.subify-panel-v3-btn:hover {
+  background: rgba(139, 116, 255, 0.22);
+  border-color: rgba(139, 116, 255, 0.52);
+  transform: translateY(-1px);
+}
+.subify-panel-v3-btn.active {
+  background: linear-gradient(135deg, #8b74ff, #6349e8);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 5px 14px rgba(99, 73, 232, 0.44);
+}
+.subify-panel-v3-btn.wide {
+  grid-column: 1 / -1;
+  background: linear-gradient(135deg, rgba(139, 116, 255, 0.22), rgba(91, 140, 255, 0.18));
+  border-color: rgba(139, 116, 255, 0.38);
+}
+.subify-panel-v3-btn svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+.subify-panel-v3-status {
+  margin: 2px 12px 4px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(16, 185, 129, 0.36);
+  color: #6ee7b7;
+  font-size: 10.6px;
+  font-weight: 700;
+  text-align: center;
+}
+@keyframes sfyPanelPopV3 {
+  from { opacity: 0; transform: translateX(-50%) translateY(10px) scale(0.97); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+
+/* Subify v3.2.0: Hide overlapping native YouTube captions ONLY while Subify overlay is actively showing */
+.subify-hide-native-cc .ytp-caption-window-container {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+/* Subify v3.2.0: Spoiler-free Blur Translation Mode (hover or click to reveal) */
+#subify-subtitle-overlay.subify-blur-fa .subify-subtitle-line--fa .subify-subtitle-text {
+  filter: blur(7px);
+  transition: filter 0.18s ease;
+  cursor: pointer;
+}
+#subify-subtitle-overlay.subify-blur-fa .subify-subtitle-line--fa:hover .subify-subtitle-text,
+#subify-subtitle-overlay.subify-blur-fa .subify-subtitle-line--fa.subify-unblurred .subify-subtitle-text {
+  filter: none;
+}
+.subify-panel-v3-btn.danger-on {
+  background: rgba(244, 63, 94, 0.22);
+  border-color: rgba(244, 63, 94, 0.55);
+  color: #fda4af;
+}

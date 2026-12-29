@@ -128,13 +128,25 @@ async function load(keepKey){
   if(at<0){ revealed=false; session=review.length; }
   renderAll();
 }
-function renderAll(){ renderHeader(); renderList(); renderReview(); }
+let wordQuery="", wordFilter="all";
+function fmtSrsInt(d){if(d<1/24)return Math.max(1,Math.round(d*1440))+"د";if(d<1)return Math.max(1,Math.round(d*24))+"س";if(d<30)return Math.round(d)+"ر";return Math.round(d/30)+"م";}
+function speakCardWord(w,lang){try{if(!window.speechSynthesis||!w)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(w));u.lang=lang==="de"?"de-DE":lang==="es"?"es-ES":lang==="fr"?"fr-FR":lang==="ar"?"ar-SA":"en-US";u.rate=.92;speechSynthesis.speak(u);}catch(_){}}
+function renderSrsDash(){const el=$("srsDash");if(!el)return;const now=Date.now(),due=cards.filter(c=>L.isDue(c,now)).length,mast=cards.filter(c=>L.srsPhase(c)==="mastered").length,lrn=cards.filter(c=>L.srsPhase(c)==="learning"||L.srsPhase(c)==="review").length;setHTML(el,`<div class="srs-kpi"><b>${cards.length}</b><span>کل لغات</span></div><div class="srs-kpi due"><b>${due}</b><span>نوبت مرور</span></div><div class="srs-kpi"><b>${lrn}</b><span>در حال یادگیری</span></div><div class="srs-kpi ok"><b>${mast}</b><span>تسلط‌یافته</span></div>`);}
+function renderAll(){ renderHeader(); renderSrsDash(); renderList(); renderReview(); }
 function renderHeader(){
   $("count").textContent=`${cards.length} کارت • ${review.length} آماده مرور`;
 }
 function renderList(){
-  const rows=$("rows");
-  setHTML(rows,cards.length?cards.map(c=>`<details class="wcard"><summary><span class="w" dir="ltr">${esc(c.word||"")}</span><span class="m">${esc(c.meaning||"در انتظار توضیح…")}</span><span class="l">${esc(c.pos||c.level||"")}</span><span class="b">${esc(phaseOf(c))}</span></summary><div class="wbody">${entryHtml(c)}</div></details>`).join(""):`<div class="empty">هنوز لغتی ذخیره نشده. روی یک کلمه در زیرنویس اصلی یا ترنسکریپت کلیک کن.</div>`);
+  const rows=$("rows"), now=Date.now(), q=wordQuery.trim().toLowerCase();
+  const filtered=cards.filter(c=>{
+    if(wordFilter==="due"&&!L.isDue(c,now))return false;
+    if(wordFilter==="new"&&L.srsPhase(c)!=="new")return false;
+    if(wordFilter==="learning"&&L.srsPhase(c)!=="learning"&&L.srsPhase(c)!=="review")return false;
+    if(wordFilter==="mastered"&&L.srsPhase(c)!=="mastered")return false;
+    if(q&&!String(c.word||"").toLowerCase().includes(q)&&!String(c.meaning||"").toLowerCase().includes(q))return false;
+    return true;
+  });
+  setHTML(rows,filtered.length?filtered.map(c=>`<details class="wcard"><summary><span class="w" dir="ltr">${esc(c.word||"")}</span><span class="m">${esc(c.meaning||"برای مشاهده یا تکمیل معنی بزنید")}</span><span class="l">${esc(c.pos||c.level||"")}</span><span class="b">${esc(phaseOf(c))}</span></summary><div class="wbody">${entryHtml(c)}</div></details>`).join(""):`<div class="empty">${cards.length?"لغتی با این فیلتر پیدا نشد.":"هنوز لغتی ذخیره نشده. روی یک کلمه در زیرنویس اصلی یا ترنسکریپت کلیک کن."}</div>`);
   bindEnrich(rows);
   bindGrammar(rows);
 }
@@ -150,17 +162,19 @@ function renderReview(){
     return;
   }
   const head=`<div class="review-meta"><span><span>کارت</span> <span dir="ltr">${idx+1} / ${review.length}</span></span><span><span>مرحله</span> <span>${esc(phaseOf(c))}</span></span></div>`;
-  const front=`<div class="review-front">${entryHeadHtml(c)}${sourceHtml(c.source)}</div>`;
+  const front=`<div class="review-front">${entryHeadHtml(c)}<button type="button" class="btn-speak" id="speakWordBtn">🔊 تلفظ</button>${sourceHtml(c.source)}</div>`;
   if(!revealed){
     setHTML(box,`<div class="card review-card">${head}${front}<div><button type="button" class="primary reveal" id="revealBtn" aria-expanded="false" aria-controls="reviewBack">نمایش معنی</button></div><div id="reviewBack" class="review-back" hidden></div></div>`);
     $("revealBtn").onclick=()=>{revealed=true;renderReview();};
+    if($("speakWordBtn"))$("speakWordBtn").onclick=()=>speakCardWord(c.word,c.lang);
     if(wantFocus){$("revealBtn").focus(); wantFocus=false;}
     return;
   }
-  setHTML(box,`<div class="card review-card">${head}${front}<div id="reviewBack" class="review-back" tabindex="-1">${entryDetailHtml(c)}${c.sentence?grammarBlockHtml(c):""}</div><div class="grades" role="group" aria-label="${esc(tUI("این کارت را چطور یادت بود؟"))}"><button type="button" class="again" data-g="again" aria-keyshortcuts="1">دوباره</button><button type="button" class="hard" data-g="hard" aria-keyshortcuts="2">سخت</button><button type="button" class="good" data-g="good" aria-keyshortcuts="3">خوب</button><button type="button" class="easy" data-g="easy" aria-keyshortcuts="4">آسان</button></div></div>`);
+  setHTML(box,`<div class="card review-card">${head}${front}<div id="reviewBack" class="review-back" tabindex="-1">${entryDetailHtml(c)}${c.sentence?grammarBlockHtml(c):""}</div><div class="grades" role="group" aria-label="${esc(tUI("این کارت را چطور یادت بود؟"))}"><button type="button" class="again" data-g="again" aria-keyshortcuts="1">دوباره<small>${fmtSrsInt(L.srsGrade(c,"again",Date.now()).interval)}</small></button><button type="button" class="hard" data-g="hard" aria-keyshortcuts="2">سخت<small>${fmtSrsInt(L.srsGrade(c,"hard",Date.now()).interval)}</small></button><button type="button" class="good" data-g="good" aria-keyshortcuts="3">خوب<small>${fmtSrsInt(L.srsGrade(c,"good",Date.now()).interval)}</small></button><button type="button" class="easy" data-g="easy" aria-keyshortcuts="4">آسان<small>${fmtSrsInt(L.srsGrade(c,"easy",Date.now()).interval)}</small></button></div></div>`);
   bindEnrich(box);
   bindGrammar(box);
   box.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>gradeCurrent(b.dataset.g));
+  if($("speakWordBtn"))$("speakWordBtn").onclick=()=>speakCardWord(c.word,c.lang);
   $("reviewBack").focus();
 }
 async function gradeCurrent(g){
@@ -423,6 +437,42 @@ function showPanel(which){
 $("refresh").onclick=()=>load();
 $("review").onclick=()=>{revealed=false;wantFocus=true;load();};
 $("exportAnki").onclick=exportAnki;
+$("exportCsv")?.addEventListener("click",()=>{
+  if(!cards.length){setStatus(tUI("لغتی برای خروجی وجود ندارد."));return;}
+  const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
+  const csv="\uFEFFWord,Meaning,Example,Level,Phase,IntervalDays\n"+cards.map(c=>[q(c.word),q(c.meaning),q(c.example||c.sentence),q(c.level),q(L.srsPhase(c)),Number(c.interval||0).toFixed(1)].join(",")).join("\n")+"\n";
+  downloadText("subify-vocab-srs.csv",csv,"text/csv");
+  setStatus("خروجی CSV ذخیره شد ✓");
+});
+$("backupJson")?.addEventListener("click",()=>{
+  downloadText("subify-vocab-backup.json",JSON.stringify(cards,null,2),"application/json");
+  setStatus("بکاپ JSON ذخیره شد ✓");
+});
+$("importJsonBtn")?.addEventListener("click",()=>$("importJsonFile")?.click());
+$("importJsonFile")?.addEventListener("change",async(e)=>{
+  const f=e.target.files?.[0]; if(!f)return;
+  try{
+    const arr=JSON.parse(await f.text());
+    if(!Array.isArray(arr))throw new Error("bad");
+    let added=0;
+    for(const item of arr){
+      if(!item||!item.word)continue;
+      const k=keyOf(item);
+      await writeVocab(k,L.srsMigrate(item,Date.now()));
+      added++;
+    }
+    setStatus(added+" کارت بازیابی شد ✓");
+    load();
+  }catch(_){setStatus("فایل JSON معتبر نبود.");}
+  e.target.value="";
+});
+$("wordSearch")?.addEventListener("input",(e)=>{wordQuery=e.target.value;renderList();});
+$("wordFilters")?.addEventListener("click",(e)=>{
+  const b=e.target.closest?.("[data-wf]"); if(!b)return;
+  wordFilter=b.dataset.wf;
+  $("wordFilters").querySelectorAll("[data-wf]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+  renderList();
+});
 $("tabWords").onclick=()=>showPanel("words");
 $("tabNotes").onclick=()=>showPanel("notes");
 // ---------- word list (r21): paste a list, one item per line or separated by en dashes ----------

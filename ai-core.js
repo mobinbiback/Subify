@@ -448,6 +448,32 @@ var browser = globalThis.browser || globalThis.chrome; // Chrome has no browser 
     };
     const pick = document.getElementById("lang-pick");
     if (pick) pick.addEventListener("click", openLearningPicker);
+    const gateEl = document.getElementById("lang-gate");
+    if (gateEl && !gateEl.querySelector(".sfy-inline-lang-pills")) {
+      const quickLangs = [
+        ["en", "English"], ["es", "Español"], ["de", "Deutsch"],
+        ["fr", "Français"], ["ar", "العربية"], ["tr", "Türkçe"], ["fa", "فارسی"]
+      ];
+      const bar = document.createElement("div");
+      bar.className = "sfy-inline-lang-pills";
+      quickLangs.forEach(([code, lbl]) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "sfy-inline-lang-pill";
+        b.textContent = lbl;
+        b.addEventListener("click", async () => {
+          try {
+            const cur = await learning();
+            const next = Object.assign({}, cur, { targetLang: code, targetLangSet: true });
+            await browser.storage.local.set({ subify_learning: next });
+            show(LRN.sanitizeLearning(next));
+          } catch (_) { openLearningPicker(); }
+        });
+        bar.appendChild(b);
+      });
+      const hostStack = gateEl.querySelector(".ai-stack") || gateEl;
+      hostStack.appendChild(bar);
+    }
     learning().then(show);
     try {
       browser.storage.onChanged.addListener((changes, area) => {

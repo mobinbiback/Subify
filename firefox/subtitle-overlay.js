@@ -469,6 +469,9 @@ function setSafeHTML(el, html) {
       if (isFirefoxRuntime() && state.firefoxDubEnabled) void firefoxDubEnsureAudio().catch(() => {});
       renderAtCurrentTime();
     };
+    const onPause = () => {
+      if (isFirefoxRuntime() && state.firefoxDubEnabled) firefoxDubStopSources();
+    };
     const onLoadedMetadata = () => {
       scheduleScan(0);
       renderAtCurrentTime();
@@ -479,12 +482,16 @@ function setSafeHTML(el, html) {
       seeking: onSeek,
       seeked: onSeek,
       play: onPlay,
+      pause: onPause,
+      ended: onPause,
       loadedmetadata: onLoadedMetadata
     };
     video.addEventListener("timeupdate", onTimeUpdate, { passive: true });
     video.addEventListener("seeking", onSeek, { passive: true });
     video.addEventListener("seeked", onSeek, { passive: true });
     video.addEventListener("play", onPlay, { passive: true });
+    video.addEventListener("pause", onPause, { passive: true });
+    video.addEventListener("ended", onPause, { passive: true });
     video.addEventListener("loadedmetadata", onLoadedMetadata, { passive: true });
   }
 
@@ -538,6 +545,10 @@ function setSafeHTML(el, html) {
     state.lastNativeCcOnObserved = null;
     state.ccSuggestDismissed = false;
     state.ccSuggestAt = 0;
+    state.manualApprovedVideoId = '';
+    subifyBalanceHalt = false;
+    subifyFreeNoticeSeen.clear();
+    document.querySelectorAll('.subify-manual-pill, .subify-free-notice').forEach(n => n.remove());
     state.nativeCcRefreshInFlight = false;
     state.nativeCcRefreshAt = 0;
     state.nativeCcRefreshAttempts = 0;
@@ -604,35 +615,38 @@ function setSafeHTML(el, html) {
       box.id = "subify-cc-suggest";
       box.className = "subify-cc-suggest";
       setSafeHTML(box, `
-        <span class="subify-cc-suggest-text">Subify نتونست زیرنویس یوتیوب رو بگیره. از روی صدا بسازمش؟</span>
-        <button type="button" class="subify-cc-suggest-yes">بله، بساز</button>
+        <span class="subify-cc-suggest-text">این ویدیو زیرنویس ندارد. از روی صدا بسازمش؟</span>
+        <button type="button" class="subify-cc-suggest-yes" data-with-dub="1">گفتار به متن + دوبله</button>
+        <button type="button" class="subify-cc-suggest-yes" data-with-dub="0" style="opacity:.88">فقط زیرنویس</button>
         <button type="button" class="subify-cc-suggest-no" aria-label="بستن">✕</button>
       `);
       box.querySelector(".subify-cc-suggest-no").addEventListener("click", () => {
         state.ccSuggestDismissed = true;
         hideCcSuggest();
       });
-      box.querySelector(".subify-cc-suggest-yes").addEventListener("click", async (e) => {
-        const btn = e.currentTarget;
-        btn.disabled = true;
-        btn.textContent = "در حال شروع…";
-        try {
-          const { pd_settings = {} } = await browser.storage.local.get("pd_settings");
-          // Captions-only: generate translated captions from audio without
-          // replacing the video's own sound with a TTS dub.
-          await browser.storage.local.set({ pd_settings: { ...pd_settings, dubbingAudioEnabled: false } });
-          const r = await browser.runtime.sendMessage({ type: "subify-set-dubbing", enabled: true });
-          if (r?.authRequired) subifyAuthBlockNow();
-          if (!r?.ok) throw new Error(r?.error || "failed");
-          await browser.storage.local.set({ subify_dubbing_enabled: true });
-          state.ccSuggestDismissed = true;
-          hideCcSuggest();
-        } catch (e) {
-          btn.disabled = false;
-          btn.textContent = "بله، بساز";
-          const textEl = box.querySelector(".subify-cc-suggest-text");
-          if (textEl) textEl.textContent = String(e?.message || "شروع نشد (دوباره امتحان کن)");
-        }
+      box.querySelectorAll(".subify-cc-suggest-yes").forEach((b) => {
+        b.addEventListener("click", async (e) => {
+          const btn = e.currentTarget;
+          const withDub = btn.getAttribute("data-with-dub") === "1";
+          const origTxt = btn.textContent;
+          btn.disabled = true;
+          btn.textContent = "در حال شروع…";
+          try {
+            const { pd_settings = {} } = await browser.storage.local.get("pd_settings");
+            await browser.storage.local.set({ pd_settings: { ...pd_settings, dubbingAudioEnabled: withDub } });
+            const r = await browser.runtime.sendMessage({ type: "subify-set-dubbing", enabled: true, fromAudio: true });
+            if (r?.authRequired) subifyAuthBlockNow();
+            if (!r?.ok) throw new Error(r?.error || "failed");
+            await browser.storage.local.set({ subify_subtitle_enabled: true, subify_dubbing_enabled: true });
+            state.ccSuggestDismissed = true;
+            hideCcSuggest();
+          } catch (err) {
+            btn.disabled = false;
+            btn.textContent = origTxt;
+            const textEl = box.querySelector(".subify-cc-suggest-text");
+            if (textEl) textEl.textContent = String(err?.message || "شروع نشد (دوباره امتحان کن)");
+          }
+        });
       });
       state.player.appendChild(box);
     }).catch(() => {});
@@ -1037,7 +1051,7 @@ function setSafeHTML(el, html) {
   function hide() {
     const el = state.player?.querySelector(`#${OVERLAY_ID}`);
     if (!el) return;
-    el.classList.remove("subify-visible");
+    el.classList.remove("subify-visible"); state.player?.classList?.remove("subify-hide-native-cc");
     el.textContent = "";
   }
 
@@ -1077,7 +1091,9 @@ function setSafeHTML(el, html) {
     span.textContent = clean(text);
     line.appendChild(span);
     el.appendChild(line);
+    el.classList.toggle("subify-blur-fa", state.settings?.blurTranslation === true);
     el.classList.add("subify-visible");
+    if (isYouTubeHost() && state.player) state.player.classList.add("subify-hide-native-cc");
   }
 
   function pumpLiveCaption(now) {
@@ -1552,9 +1568,23 @@ function setSafeHTML(el, html) {
   }
 
   function installDrag(el){if(el.dataset.dragReady)return;el.dataset.dragReady="1";
+    let hoverPausedSub = false;
+    el.addEventListener("pointerover", e => {
+      if (!state.settings?.hoverPauseEnabled) return;
+      if (!e.target.closest(".subify-subtitle-line")) return;
+      const v = state.video;
+      if (v && !v.paused && !v.ended) { hoverPausedSub = true; try { v.pause(); } catch (_) {} }
+    });
+    el.addEventListener("pointerout", e => {
+      if (!hoverPausedSub) return;
+      if (e.relatedTarget && el.contains(e.relatedTarget) && e.relatedTarget.closest?.(".subify-subtitle-line")) return;
+      hoverPausedSub = false;
+      const v = state.video;
+      if (v && v.paused && !v.ended && !state.lookupPaused) { try { v.play().catch(() => {}); } catch (_) {} }
+    });
     el.addEventListener("pointerdown",e=>{if(!e.target.closest(".subify-subtitle-line"))return;const r=state.player?.getBoundingClientRect();if(!r)return;state.drag={id:e.pointerId,r};el.setPointerCapture?.(e.pointerId);el.classList.add("subify-dragging");e.preventDefault();});
     el.addEventListener("pointermove",e=>{if(!state.drag||state.drag.id!==e.pointerId)return;const d=state.drag,x=Math.max(3,Math.min(97,(e.clientX-d.r.left)/d.r.width*100)),y=Math.max(3,Math.min(92,(e.clientY-d.r.top)/d.r.height*100));state.settings.positionX=Math.round(x*10)/10;state.settings.positionY=Math.round(y*10)/10;state.settings.positionMode="custom";el.style.left="0";el.style.right="0";el.style.top="0";el.style.bottom="0";el.style.transform="none";el.style.justifyContent="flex-start";el.style.alignItems="stretch";el.style.paddingTop=`${y}%`;el.style.paddingBottom="0";el.style.setProperty("--subify-drag-x",`${e.clientX-(d.r.left+d.r.width/2)}px`);});
-    el.addEventListener("click",e=>{const w=e.target.closest(".subify-subtitle-line--orig .subify-word");if(!w||!state.activeCue)return;const word=clean(w.textContent).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,"");if(!word)return;void lookUpWord(w,word,state.activeCue.text,state.activeFa);
+    el.addEventListener("click",e=>{const faLine=e.target.closest(".subify-subtitle-line--fa");if(faLine&&el.classList.contains("subify-blur-fa")){faLine.classList.toggle("subify-unblurred");return;}const w=e.target.closest(".subify-subtitle-line--orig .subify-word");if(!w||!state.activeCue)return;const word=clean(w.textContent).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,"");if(!word)return;void lookUpWord(w,word,state.activeCue.text,state.activeFa);
       // Learning modes: a word lookup pauses the video so the learner can read it; closing the popup resumes.
       const v=state.video;if(v&&!v.paused){v.pause();state.lookupPaused=true;}});
     const done=()=>{if(!state.drag)return;state.drag=null;el.classList.remove("subify-dragging");const id=state.videoId||getVideoIdFromUrl();if(id)browser.storage.local.set({[`subify_video_${id}`]:{positionX:state.settings.positionX,positionY:state.settings.positionY,positionMode:"custom"}}).catch(()=>{});};el.addEventListener("pointerup",done);el.addEventListener("pointercancel",done);
@@ -1679,25 +1709,123 @@ function setSafeHTML(el, html) {
   function subifyFreeAiNotice(text, code) {
     if (!text || subifyFreeNoticeSeen.has(code)) return;
     subifyFreeNoticeSeen.add(code);
+    // Remove any previous notice so boxes never stack over the player
+    document.querySelectorAll(".subify-free-notice").forEach(n => n.remove());
     const box = document.createElement("div");
     box.className = "subify-free-notice";
     box.setAttribute("role", "status");
-    box.style.cssText = "position:absolute;left:50%;bottom:16%;transform:translateX(-50%);z-index:2147483000;width:min(380px,86%);padding:9px 14px;border-radius:12px;background:rgba(10,14,22,.94);color:#eef1f8;border:1px solid rgba(124,92,255,.5);box-shadow:0 12px 40px rgba(0,0,0,.5);text-align:center;font:600 13px/1.8 Vazirmatn,system-ui,sans-serif;direction:rtl;pointer-events:none";
-    box.textContent = text;
-    const halted = code === "balance_empty";
+    // Placed in the top-right corner (never over bottom subtitles!) with an instant close button
+    box.style.cssText = "position:absolute;top:14px;right:14px;z-index:2147483006;max-width:min(330px,82%);padding:10px 12px 10px 30px;border-radius:13px;background:rgba(10,14,22,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#eef1f8;border:1px solid rgba(139,116,255,.45);box-shadow:0 12px 34px rgba(0,0,0,.48);text-align:right;font:600 12.2px/1.65 IRANYekanX,Vazirmatn,system-ui,sans-serif;direction:rtl;pointer-events:auto";
+
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.setAttribute("aria-label", "بستن");
+    closeBtn.textContent = "×";
+    closeBtn.style.cssText = "position:absolute;top:6px;left:8px;width:22px;height:22px;border:0;border-radius:7px;background:rgba(255,255,255,.09);color:#cbd5e1;font:700 15px/1 sans-serif;cursor:pointer;display:grid;place-items:center";
+    const dismiss = (ev) => { if (ev) ev.stopPropagation(); box.remove(); };
+    closeBtn.addEventListener("click", dismiss);
+    box.appendChild(closeBtn);
+
+    const msgEl = document.createElement("div");
+    msgEl.textContent = text;
+    box.appendChild(msgEl);
+
+    const halted = code === "balance_empty" || code === "no_credits";
     if (halted) {
-      // The top-up is the one control in this notice, so the box takes clicks for it and stays longer.
-      box.style.pointerEvents = "auto";
+      const foot = document.createElement("div");
+      foot.style.cssText = "display:flex;align-items:center;gap:10px;margin-top:6px;font-size:11.6px";
       const link = document.createElement("a");
-      link.href = "https://sub-ify.site/";
+      link.href = "https://my.sub-ify.site/?source=extension";
       link.target = "_blank";
       link.rel = "noopener";
       link.textContent = "شارژ کیف پول";
-      link.style.cssText = "display:block;margin-top:4px;color:#c4b5ff;text-decoration:underline";
-      box.appendChild(link);
+      link.style.cssText = "color:#c4b5ff;font-weight:800;text-decoration:underline";
+      link.addEventListener("click", ev => ev.stopPropagation());
+      const retryBtn = document.createElement("button");
+      retryBtn.type = "button";
+      retryBtn.textContent = "شارژ کردم · ادامه";
+      retryBtn.style.cssText = "border:1px solid rgba(52,211,153,.45);background:rgba(16,185,129,.16);color:#6ee7b7;border-radius:7px;padding:2px 8px;font:700 11px/1.5 inherit;cursor:pointer";
+      retryBtn.addEventListener("click", ev => {
+        ev.stopPropagation();
+        subifyBalanceHalt = false;
+        subifyFreeNoticeSeen.delete("balance_empty");
+        subifyFreeNoticeSeen.delete("no_credits");
+        box.remove();
+        if (state.video) void translateViewport(state.session, Number(state.video.currentTime || 0));
+      });
+      foot.append(link, retryBtn);
+      const keepNote = document.createElement("div");
+      keepNote.textContent = "بخش‌های ترجمه‌شده همچنان روی ویدیو قابل مشاهده‌اند.";
+      keepNote.style.cssText = "color:#94a3b8;font-size:10.6px;margin-top:4px";
+      box.appendChild(foot);
+      box.appendChild(keepNote);
     }
+    box.addEventListener("click", ev => ev.stopPropagation());
     (state.player || document.body).appendChild(box);
-    setTimeout(() => box.remove(), halted ? 30000 : 9000);
+    setTimeout(() => { if (box.isConnected) box.remove(); }, halted ? 10000 : 7000);
+  }
+  // v3.1.0: Auto-clear balance halt when user returns to this tab after charging wallet
+  if (!window.__sfyV31VisBound) {
+    window.__sfyV31VisBound = true;
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && subifyBalanceHalt) {
+        subifyBalanceHalt = false;
+        subifyFreeNoticeSeen.delete("balance_empty");
+        subifyFreeNoticeSeen.delete("no_credits");
+      }
+    });
+  }
+
+  // v3.2.0: Site/Channel Exclusion + YouTube Shorts Auto-Protection + Manual Start helper
+  function currentExclusionScope() {
+    if (isYouTubeHost()) {
+      const chLink = document.querySelector("ytd-channel-name a[href], #owner a[href*='/@'], #owner a[href*='/channel/']");
+      const href = chLink ? String(chLink.getAttribute("href") || "").trim() : "";
+      const m = href.match(/(\/@[^/?#]+|\/channel\/[^/?#]+)/);
+      if (m) return "yt:" + m[1].toLowerCase();
+    }
+    return "host:" + String(location.hostname || "").toLowerCase();
+  }
+  function isCurrentScopeExcluded() {
+    const list = Array.isArray(state.settings?.excludedScopes) ? state.settings.excludedScopes : [];
+    if (!list.length) return false;
+    const sc = currentExclusionScope();
+    const hostSc = "host:" + String(location.hostname || "").toLowerCase();
+    return list.includes(sc) || list.includes(hostSc);
+  }
+  function isYouTubeShortsPage() {
+    return isYouTubeHost() && /^\/shorts\//i.test(String(location.pathname || ""));
+  }
+  function isManualStartBlocked() {
+    const vidKey = String(state.videoId || location.pathname || "vid");
+    if (state.manualApprovedVideoId === vidKey) return false;
+    if (isYouTubeShortsPage()) return true;
+    return !!(state.settings && state.settings.manualStartPerVideo === true);
+  }
+  function ensureManualStartPill() {
+    const existing = document.querySelector(".subify-manual-pill");
+    if (!isManualStartBlocked() || state.settings?.subtitleEnabled === false || isAdPlaying()) {
+      if (existing) existing.remove();
+      return;
+    }
+    if (existing && existing.isConnected) return;
+    const host = state.player || document.body;
+    const pill = document.createElement("button");
+    pill.type = "button";
+    pill.className = "subify-manual-pill";
+    pill.textContent = "✨ ترجمه این ویدیو با Subify";
+    pill.style.cssText = "position:absolute;top:14px;left:14px;z-index:2147483006;padding:7px 13px;border-radius:999px;border:1px solid rgba(139,116,255,.55);background:rgba(12,16,28,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#f3f6fc;font:700 12px/1.3 IRANYekanX,Vazirmatn,system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45);direction:rtl";
+    pill.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      state.manualApprovedVideoId = String(state.videoId || location.pathname || "vid");
+      pill.remove();
+      if (state.video) {
+        const t = Number(state.video.currentTime || 0);
+        void translateViewport(state.session, t);
+        void translateWindow(state.cues, state.session, t, 45, 24);
+      }
+    });
+    host.appendChild(pill);
   }
   // ---------- end Subify account gate ----------
 
@@ -2922,6 +3050,24 @@ function setSafeHTML(el, html) {
     if (!fresh.length || session !== state.session || epoch !== state.translationEpoch) return false;
     if (subifyAuth.blocked) { subifyAuthShow(); return false; }
     if (subifyBalanceHalt) return false;
+    if (isCurrentScopeExcluded()) {
+      state.overlay?.classList?.remove('subify-visible');
+      state.player?.classList?.remove('subify-hide-native-cc');
+      return false;
+    }
+    if (isManualStartBlocked()) { ensureManualStartPill(); return false; }
+
+    // v3.1.0: Same-language protection — NEVER spend wallet credit translating Persian -> Persian or en -> en!
+    const tgtCode = String(state.settings?.targetLanguage || "fa").split(/[-_]/)[0].toLowerCase();
+    const srcCode = String(state.trackLanguage || state.capturedCaptionLang || "").split(/[-_]/)[0].toLowerCase();
+    const sampleBatch = fresh.slice(0, 6).map(c => c.text).join(" ");
+    const dirTool = globalThis.SubifyStyleDirector;
+    const sameLangText = (srcCode && srcCode === tgtCode) || (tgtCode === "fa" && dirTool && typeof dirTool.isMostlyPersian === "function" && dirTool.isMostlyPersian(sampleBatch));
+    if (sameLangText) {
+      for (const c of fresh) state.translations.set(String(c.id), clean(c.text));
+      subifyFreeAiNotice("زیرنویس این ویدیو هم‌زبان مقصد است · بدون مصرف اعتبار نمایش داده می‌شود ✓", "same_lang_free");
+      return true;
+    }
 
     fresh.forEach(c => state.translating.add(c.id));
     try {
@@ -2945,8 +3091,8 @@ function setSafeHTML(el, html) {
       if (response?.freeAi && session === state.session) subifyFreeAiNotice(response.error, response.code);
       // The Subify balance ran out: the cues translated so far stay, and no more batches are sent on this page.
       // shortcut: the halt lasts until the page reloads; upgrade: clear it when the balance changes.
-      if (response?.code === "balance_empty") subifyBalanceHalt = true;
-      if (session === state.session && epoch === state.translationEpoch && !response?.ok && response?.code !== "balance_empty") noteCueMisses(fresh);
+      if (response?.code === "balance_empty" || response?.code === "no_credits") subifyBalanceHalt = true;
+      if (session === state.session && epoch === state.translationEpoch && !response?.ok && response?.code !== "balance_empty" && response?.code !== "no_credits") noteCueMisses(fresh);
       if (session !== state.session || epoch !== state.translationEpoch || !response?.ok) {
         log("subtitle translation batch failed: " + (response?.code || "no-answer") + (response?.error ? " - " + response.error : ""));
         return false;
@@ -3005,29 +3151,20 @@ function setSafeHTML(el, html) {
   // timed track is known immediately; translation runs ahead in bounded batches.
   // This keeps the original YouTube timing authoritative while the Persian line is
   // ready before the playhead reaches it.
-  async function translateWindow(cues, session, now = 0, aheadSeconds = 60, maxCues = 40) {
-    // Subtitle translation follows the subtitles switch (extraction does not translate on its own).
-    if (!Array.isArray(cues) || !cues.length || session !== state.session || state.aheadBusy || state.settings.subtitleEnabled === false || isAdPlaying()) return;
-    const end = now + aheadSeconds;
+  async function translateWindow(cues, session, now = 0, aheadSeconds = 45, maxCues = 24) {
+    // v3.0.4: Strictly bounded playhead runway — NEVER falls back to translating the rest of a long video!
+    if (!Array.isArray(cues) || !cues.length || session !== state.session || state.aheadBusy || state.settings.subtitleEnabled === false || isAdPlaying() || subifyBalanceHalt) return;
+    const lookAhead = Math.max(15, Math.min(60, Number(aheadSeconds) || 45));
+    const end = now + lookAhead;
     const pending = (c) => c?.text && !state.translations.has(c.id) && !state.translating.has(c.id);
-    // Nearest the playhead first. When that stretch is done (or the video resumed far in), the earliest untranslated
-    // lines are translated, so the start of the video is never left untranslated.
-    let targets = cues.filter(c => pending(c) && c.end >= now - 5 && c.start <= end).slice(0, maxCues);
-    if (!targets.length) targets = cues.filter(pending).slice(0, maxCues);
+    const targets = cues.filter(c => pending(c) && c.end >= now - 3 && c.start <= end).slice(0, maxCues);
     if (!targets.length) return;
     state.aheadBusy = true;
     try {
-      // Keep a small amount of parallelism so the runway fills noticeably faster
-      // without turning subtitle translation into an uncontrolled request burst.
-      // Small batches, three at a time, nearest cues first. A short request comes back in seconds, so the
-      // runway fills before the playhead reaches it, and one slow reply does not hold up the whole window.
-      // The first batch is small (4 lines) so the first subtitles appear at once.
-      // v2.12.2: six requests at once (the Subify Server pool is six lanes), 18 lines each; the lines around the playhead already went out
-      // on their own request (translateViewport), so this wave only fills the runway behind them. No pause between waves.
-      const PARALLEL = 6;
+      const PARALLEL = 2;
       const batches = [];
-      for (let at = 0; at < targets.length; at += 18) batches.push(targets.slice(at, at + 18));
-      for (let g = 0; g < batches.length && session === state.session; g += PARALLEL) {
+      for (let at = 0; at < targets.length; at += 12) batches.push(targets.slice(at, at + 12));
+      for (let g = 0; g < batches.length && session === state.session && !subifyBalanceHalt; g += PARALLEL) {
         const epoch = state.translationEpoch;
         await Promise.all(batches.slice(g, g + PARALLEL).map(b => _translateBatchNow(b, session, epoch)));
       }
@@ -3036,11 +3173,10 @@ function setSafeHTML(el, html) {
     }
   }
 
-  // v2.12.2: viewport first. The lines from 5 s before to 45 s after the playhead (at most 10) are sent at once on their own request,
-  // whatever the window run is doing, so the subtitles on screen do not wait for the rest of the runway.
+  // Immediate viewport (3 s before to 20 s after playhead, max 8 cues) so on-screen lines appear fast without wasting credit.
   async function translateViewport(session, now) {
-    if (state.vpBusy || session !== state.session || state.settings.subtitleEnabled === false || isAdPlaying() || !state.cues.length) return;
-    const vp = state.cues.filter(c => c?.text && !state.translations.has(c.id) && !state.translating.has(c.id) && c.end >= now - 5 && c.start <= now + 45).slice(0, 10);
+    if (state.vpBusy || session !== state.session || state.settings.subtitleEnabled === false || isAdPlaying() || subifyBalanceHalt || !state.cues.length) return;
+    const vp = state.cues.filter(c => c?.text && !state.translations.has(c.id) && !state.translating.has(c.id) && c.end >= now - 3 && c.start <= now + 20).slice(0, 8);
     if (!vp.length) return;
     state.vpBusy = true;
     try { await _translateBatchNow(vp, session, state.translationEpoch); } finally { state.vpBusy = false; }
@@ -3049,23 +3185,36 @@ function setSafeHTML(el, html) {
   function startAheadPump(session) {
     if (state.aheadPump) clearInterval(state.aheadPump);
     state.aheadPump = setInterval(() => {
-      if (session !== state.session || !state.settings.subtitleEnabled) return;
+      if (session !== state.session || !state.settings.subtitleEnabled || subifyBalanceHalt) return;
       const video = state.video;
       if (!video || video.ended) return;
-      // Once the user has engaged the video, pre-translate while playing or paused.
-      // This is especially useful when the user pauses to read.
-      if (video.paused && Number(video.currentTime || 0) <= 0.25) return;
-      void translateViewport(session, Number(video.currentTime || 0));
-      void translateWindow(state.cues, session, Number(video.currentTime || 0), 180, 80);
-    }, 1000);
+      const curT = Number(video.currentTime || 0);
+      // v3.0.4: When paused, do NOT keep translating ahead and burning wallet balance!
+      // Only translate the single current paused cue if it isn't translated yet.
+      if (video.paused) {
+        if (curT > 0.25) {
+          const curCue = activeCue(curT);
+          if (curCue && curCue.text && !state.translations.has(curCue.id) && !state.translating.has(curCue.id)) {
+            void translateViewport(session, curT);
+          }
+        }
+        return;
+      }
+      void translateViewport(session, curT);
+      void translateWindow(state.cues, session, curT, 45, 24);
+    }, 1500);
   }
 
   async function queueTranslateAll(cues, session, now = 0) {
     if (!Array.isArray(cues) || !cues.length || session !== state.session) return;
     await loadPersistentTranslations();
     startAheadPump(session);
+    const video = state.video;
+    if (video && video.paused && Number(video.currentTime || 0) <= 0.25) return;
     void translateViewport(session, now);
-    await translateWindow(cues, session, now, 180, 80);
+    if (!video || !video.paused) {
+      await translateWindow(cues, session, now, 45, 24);
+    }
   }
 
   async function translateAhead(cues, session, now, seconds) {
@@ -3106,7 +3255,7 @@ function setSafeHTML(el, html) {
     return found;
   }
 
-  function addGeneratedCue(start, end, text) {
+  function addGeneratedCue(start, end, text, preTranslatedFa = "", fromStt = false) {
     const a = Number(start), b = Number(end);
     const t = clean(text);
     if (!t || !Number.isFinite(a) || !Number.isFinite(b) || b <= a) return;
@@ -3114,17 +3263,22 @@ function setSafeHTML(el, html) {
       id: `generated-${++state.generatedCueSeq}`,
       start: Math.max(0, a),
       end: Math.max(a, b),
-      text: t
+      text: t,
+      fromStt: !!fromStt
     };
     state.generatedCues.push(cue);
     if (state.generatedCues.length > 1000) state.generatedCues.splice(0, state.generatedCues.length - 1000);
-
-    // Keep playback aligned even when the AI result arrives after its source start.
-    // Rendering follows the video's own currentTime on the next scan.
+    const preFa = clean(preTranslatedFa);
+    if (preFa) {
+      state.translations.set(cue.id, preFa);
+    } else if (cue.fromStt) {
+      void translateBatch([cue], state.session);
+    }
     const now = Number(state.video?.currentTime || 0);
-    if (!state.cues.length && now >= cue.start && now < cue.end) {
+    if (!state.cues.length) {
       state.lastShownId = cue.id;
-      showCue(cue, cue.text, now);
+      showCue(cue, preFa || cue.text, now);
+      if (state.firefoxDubEnabled) firefoxDubPump(now);
     }
   }
 
@@ -3361,14 +3515,17 @@ function setSafeHTML(el, html) {
 
   // Same rule as background.js dubWalletMode(): the Wallet switch, or no personal key with Subify Server as the provider.
   function firefoxDubWalletMode(pd) {
-    const provider = pd.subtitleProvider || "subify";
-    const hasKey = provider === "subify" ? false
-      : provider === "openrouter" ? !!pd.openRouterKey
-      : provider === "openai" ? !!pd.openaiKey
-      : provider === "gemini" ? !!pd.apiKey
+    const s = pd || {};
+    if (s.dubWallet === true) return true;
+    if (s.dubPersonalExplicit === true && !!s.apiKey) return false;
+    const provider = s.subtitleProvider || "subify";
+    if (provider === "subify") return true;
+    const hasKey = provider === "openrouter" ? !!s.openRouterKey
+      : provider === "openai" ? !!s.openaiKey
+      : provider === "gemini" ? !!s.apiKey
       : provider === "custom" ? false
-      : !!(pd.openRouterKey || pd.openaiKey || pd.apiKey);
-    return pd.dubWallet === true || (!pd.apiKey && !hasKey);
+      : !!(s.openRouterKey || s.openaiKey || s.apiKey);
+    return !s.apiKey && !hasKey;
   }
 
   // Wallet dubbing (pd_settings.dubWallet): a line is asked for from Subify Server, with 3 in flight at most.
@@ -3390,7 +3547,32 @@ function setSafeHTML(el, html) {
         // One line is charged once: the same video and start time is the same source.
         source: Math.round(Number(cue.start) * 1000) + ":" + String(state.videoId || location.href.split("&")[0])
       });
-      if (!response?.ok) throw new Error(response?.error || "speech failed");
+      if (!response?.ok) {
+        const errCode = String(response?.code || "");
+        const errMsg = String(response?.error || "");
+        if (errMsg) {
+          try {
+            let el = document.getElementById("subify-dub-notice");
+            if (!el) {
+              el = document.createElement("div");
+              el.id = "subify-dub-notice";
+              el.setAttribute("role", "alert");
+              el.setAttribute("dir", "auto");
+              el.style.cssText = "position:fixed;top:54px;inset-inline-end:14px;z-index:2147483001;max-width:300px;padding:9px 12px;border-radius:11px;background:#1A1118;border:1px solid rgba(244,63,94,.45);color:#FFE4E6;font:600 12px/1.6 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.45)";
+              document.body.appendChild(el);
+            }
+            el.textContent = errMsg;
+            el.style.display = "block";
+            clearTimeout(el.__t);
+            el.__t = setTimeout(() => { el.style.display = "none"; }, 5500);
+          } catch (_) {}
+        }
+        if (errCode === "auth" || errCode === "dub_balance") { firefoxDubDisable(); return; }
+        if (errCode === "network" || errCode === "upstream" || errCode === "capacity") {
+          setTimeout(() => { state.firefoxDubRequested.delete(id); }, 8000);
+        }
+        throw new Error(errMsg || "speech failed");
+      }
       if (session !== state.session || !state.firefoxDubEnabled) return;
       const ctx = await firefoxDubEnsureAudio();
       if (!ctx) return;
@@ -3424,14 +3606,17 @@ function setSafeHTML(el, html) {
     if (state.firefoxDubScheduled.has(id)) return;
     const ctx = state.firefoxDubAudioCtx;
     const now = Number(state.video.currentTime || 0);
+    const isLiveStt = !!cue.fromStt;
     const late = Math.max(0, now - Number(cue.start));
-    if (late >= buffer.duration) return;
-    const wait = Math.max(0, Number(cue.start) - now);
+    if (!isLiveStt && late >= buffer.duration) return;
+    if (isLiveStt && (now - Number(cue.end)) > 14) return;
+    const wait = isLiveStt ? 0.03 : Math.max(0, Number(cue.start) - now);
     const want = ctx.currentTime + wait;
-    const startAt = Math.max(want, state.firefoxDubNext || 0); // 120 ms guard after the previous line
-    if (startAt - want > 1.5) return;
+    const startAt = Math.max(want, state.firefoxDubNext || 0);
+    if (!isLiveStt && startAt - want > 1.5) return;
     state.firefoxDubScheduled.add(id);
-    firefoxDubSchedule(ctx, buffer, startAt, wait > 0 ? 0 : Math.min(late, buffer.duration - 0.05), (Number(cue.end) - now) - (startAt - ctx.currentTime));
+    const winSec = isLiveStt ? Math.max(1.5, Number(cue.end) - Number(cue.start)) : ((Number(cue.end) - now) - (startAt - ctx.currentTime));
+    firefoxDubSchedule(ctx, buffer, startAt, (isLiveStt || wait > 0) ? 0 : Math.min(late, buffer.duration - 0.05), winSec);
   }
 
   async function firefoxDubRequestCue(cue, fa, session) {
@@ -3458,23 +3643,35 @@ function setSafeHTML(el, html) {
 
   function firefoxDubPump(now) {
     if (!state.firefoxDubEnabled || !state.firefoxDubAudioEnabled || !isFirefoxRuntime()) return;
+    const v = state.video || getVideo();
+    if (!v || v.paused || v.ended || isAdPlaying()) {
+      if (state.firefoxDubSources.size) firefoxDubStopSources();
+      return;
+    }
     const source = state.cues.length ? state.cues : state.generatedCues;
-    if (!source.length) return;
+    if (!source.length) {
+      if (!pageStt.on && state.firefoxDubEnabledAt && Date.now() - state.firefoxDubEnabledAt > 3500 && !nativeCaptionsRendering()) {
+        pageSttStart();
+      }
+      return;
+    }
     const session = state.session;
     const end = now + 20;
     const upcoming = new Set(state.firefoxDubWallet
-      ? source.filter((c) => c?.text && c.end >= now - 0.25).sort((a, b) => a.start - b.start).slice(0, 4).map((c) => String(c.id))
+      ? source.filter((c) => c?.text && (c.fromStt ? (now - c.end <= 14) : (c.end >= now - 0.25))).sort((a, b) => a.start - b.start).slice(0, 4).map((c) => String(c.id))
       : []);
+    const missingToTranslate = [];
     for (const cue of source) {
-      if (!cue?.text || cue.start > end || cue.end < now - 0.25) continue;
+      const inRange = cue?.fromStt ? (cue.start <= end && (now - cue.end) <= 14) : (cue.start <= end && cue.end >= now - 0.25);
+      if (!cue?.text || !inRange) continue;
       const fa = state.translations.get(cue.id);
       if (!fa) {
-        if (!state.translating.has(cue.id)) void translateBatch([cue], session);
+        if (!state.translating.has(cue.id)) missingToTranslate.push(cue);
         continue;
       }
       const cached = state.firefoxDubCache.get(String(cue.id));
       if (cached) {
-        if (now <= cue.end + 0.35 && now >= cue.start - 0.15) {
+        if (cue.fromStt || (now <= cue.end + 0.35 && now >= cue.start - 0.15)) {
           if (cached.buffer) firefoxDubPlayBuffer(cue, cached.buffer, session);
           else void firefoxDubPlayCue(cue, cached.pcmB64, cached.sampleRate, session);
         }
@@ -3484,6 +3681,7 @@ function setSafeHTML(el, html) {
         void firefoxDubRequestCue(cue, fa, session);
       }
     }
+    if (missingToTranslate.length) void translateBatch(missingToTranslate.slice(0, 24), session);
   }
 
   // Firefox cannot capture/separate the tab's original audio from speech. The original
@@ -3501,7 +3699,7 @@ function setSafeHTML(el, html) {
     if (!video) return;
     if (state.firefoxDubOriginalMuted === null) state.firefoxDubOriginalMuted = !!video.muted;
     if (state.firefoxDubOriginalVolume === null) state.firefoxDubOriginalVolume = (video.__sfyRampBusy && Number.isFinite(state.firefoxDubLastOrig)) ? state.firefoxDubLastOrig : (Number.isFinite(video.volume) ? video.volume : 1);
-    video.muted = false;
+    if (!state.firefoxDubOriginalMuted) video.muted = false;
     SfyDubSync.ramp(video, Math.min(state.firefoxDubOriginalVolume, firefoxDubDuckLevel()), 80);
   }
 
@@ -3514,10 +3712,207 @@ function setSafeHTML(el, html) {
     state.firefoxDubOriginalVolume = null;
   }
 
-  function firefoxDubEnable() {
+  let ffNoticeAt = 0;
+  function firefoxDubShowNotice(msg) {
+    if (!msg || Date.now() - ffNoticeAt < 4000) return;
+    ffNoticeAt = Date.now();
+    try {
+      let el = document.getElementById("subify-dub-notice");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "subify-dub-notice";
+        el.setAttribute("role", "alert");
+        el.setAttribute("dir", "auto");
+        el.style.cssText = "position:fixed;top:54px;inset-inline-end:14px;z-index:2147483001;max-width:300px;padding:9px 12px;border-radius:11px;background:#1A1118;border:1px solid rgba(244,63,94,.45);color:#FFE4E6;font:600 12px/1.6 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.45)";
+        document.body.appendChild(el);
+      }
+      el.textContent = String(msg);
+      el.style.display = "block";
+      clearTimeout(el.__t);
+      el.__t = setTimeout(() => { el.style.display = "none"; }, 5500);
+    } catch (_) {}
+  }
+
+  // ---- v3.6.2: Unified In-Page Speech-to-Text -> Translate -> Dubbing Engine (Chrome + Firefox) ----
+  const pageStt = {
+    on: false, ctx: null, srcNode: null, proc: null, zeroGain: null, stream: null,
+    chunks: [], samplesCount: 0, sampleRate: 48000, chunkStartVideoTime: 0,
+    silenceFrames: 0, zeroChunks: 0, busy: 0, video: null, vid: null, timer: null, escalated: false
+  };
+  function pageSttEncodeWav16k(floatChunks, totalLen, inRate) {
+    const merged = new Float32Array(totalLen);
+    let off = 0;
+    for (let i = 0; i < floatChunks.length; i++) { merged.set(floatChunks[i], off); off += floatChunks[i].length; }
+    const outRate = 16000;
+    const ratio = inRate / outRate;
+    const outLen = Math.max(1, Math.floor(totalLen / ratio));
+    const down = new Float32Array(outLen);
+    for (let i = 0; i < outLen; i++) {
+      const pos = i * ratio;
+      const idx = Math.floor(pos);
+      const frac = pos - idx;
+      const a = merged[idx] || 0;
+      const b = merged[Math.min(idx + 1, totalLen - 1)] || 0;
+      down[i] = a + (b - a) * frac;
+    }
+    let sumSq = 0;
+    for (let i = 0; i < outLen; i++) sumSq += down[i] * down[i];
+    const rms = Math.sqrt(sumSq / outLen);
+    const buf = new ArrayBuffer(44 + outLen * 2);
+    const view = new DataView(buf);
+    const w = (p, s) => { for (let i = 0; i < s.length; i++) view.setUint8(p + i, s.charCodeAt(i)); };
+    w(0, "RIFF"); view.setUint32(4, 36 + outLen * 2, true); w(8, "WAVE");
+    w(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, outRate, true); view.setUint32(28, outRate * 2, true);
+    view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+    w(36, "data"); view.setUint32(40, outLen * 2, true);
+    let p = 44;
+    for (let i = 0; i < outLen; i++, p += 2) {
+      const s = Math.max(-1, Math.min(1, down[i]));
+      view.setInt16(p, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+    }
+    const bytes = new Uint8Array(buf);
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return { b64: btoa(bin), rms, seconds: outLen / outRate };
+  }
+  function pageSttStop() {
+    pageStt.on = false;
+    clearInterval(pageStt.timer); pageStt.timer = null;
+    try { if (pageStt.proc) { pageStt.proc.onaudioprocess = null; pageStt.proc.disconnect(); } } catch (_) {}
+    try { if (pageStt.srcNode) pageStt.srcNode.disconnect(); } catch (_) {}
+    try { if (pageStt.zeroGain) pageStt.zeroGain.disconnect(); } catch (_) {}
+    try { if (pageStt.ctx) pageStt.ctx.close().catch(() => {}); } catch (_) {}
+    pageStt.proc = null; pageStt.srcNode = null; pageStt.zeroGain = null; pageStt.ctx = null;
+    pageStt.stream = null; pageStt.chunks = []; pageStt.samplesCount = 0; pageStt.video = null;
+  }
+  async function pageSttSendChunk(chunksCopy, totalSamples, inRate, startSec, session) {
+    if (!pageStt.on || session !== state.session || pageStt.busy >= 2) return;
+    const enc = pageSttEncodeWav16k(chunksCopy, totalSamples, inRate);
+    if (enc.rms < 0.0035) {
+      const v = state.video || getVideo();
+      if (v && !v.paused && !v.muted && v.volume > 0.05 && !isAdPlaying()) {
+        pageStt.zeroChunks += 1;
+        if (pageStt.zeroChunks >= 3 && !pageStt.escalated) {
+          pageStt.escalated = true;
+          pageSttStop();
+          firefoxDubShowNotice("این سایت اجازه ضبط مستقیم صدا را در فایرفاکس نداد؛ برای ویدیوهای بدون زیرنویسِ این سایت از وب‌اپلیکیشن app.sub-ify.site یا افزونه کروم استفاده کن.");
+        }
+      }
+      return;
+    }
+    pageStt.zeroChunks = 0;
+    pageStt.busy += 1;
+    try {
+      const r = await browser.runtime.sendMessage({
+        type: "subify-audio-stt-chunk",
+        wavB64: enc.b64,
+        startSec: Math.max(0, Number(startSec) || 0),
+        seconds: enc.seconds,
+        videoId: String(state.videoId || ""),
+        title: String(document.title || state.videoId || "video").slice(0, 120)
+      });
+      if (!r?.ok) {
+        const ec = String(r?.code || "");
+        if (r?.error) firefoxDubShowNotice(r.error);
+        if (ec === "auth" || ec === "dub_balance" || ec === "disabled") {
+          pageSttStop();
+          firefoxDubDisable();
+        }
+        return;
+      }
+      if (r.text && session === state.session) {
+        addGeneratedCue(r.start, r.end, r.text, r.translation || "", true);
+      }
+    } catch (_) {
+    } finally {
+      pageStt.busy = Math.max(0, pageStt.busy - 1);
+    }
+  }
+  function pageSttStart() {
+    if (pageStt.on) return true;
+    const v = state.video || getVideo();
+    if (!v) return false;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return false;
+    try {
+      const ctx = new Ctx();
+      let srcNode = null;
+      let stream = null;
+      if (typeof v.captureStream === "function") {
+        stream = v.captureStream();
+        if (stream && stream.getAudioTracks().length) srcNode = ctx.createMediaStreamSource(stream);
+      } else if (typeof v.mozCaptureStream === "function") {
+        stream = v.mozCaptureStream();
+        if (stream && stream.getAudioTracks().length) srcNode = ctx.createMediaStreamSource(stream);
+      }
+      if (!srcNode) {
+        srcNode = ctx.createMediaElementSource(v);
+        srcNode.connect(ctx.destination);
+      }
+      const proc = ctx.createScriptProcessor(4096, 1, 1);
+      const zeroGain = ctx.createGain();
+      zeroGain.gain.value = 0;
+      srcNode.connect(proc);
+      proc.connect(zeroGain);
+      zeroGain.connect(ctx.destination);
+
+      pageStt.on = true;
+      pageStt.ctx = ctx;
+      pageStt.srcNode = srcNode;
+      pageStt.proc = proc;
+      pageStt.zeroGain = zeroGain;
+      pageStt.stream = stream;
+      pageStt.sampleRate = ctx.sampleRate || 48000;
+      pageStt.chunks = [];
+      pageStt.samplesCount = 0;
+      pageStt.chunkStartVideoTime = Number(v.currentTime || 0);
+      pageStt.silenceFrames = 0;
+      pageStt.zeroChunks = 0;
+      pageStt.escalated = false;
+      pageStt.video = v;
+      pageStt.vid = state.videoId;
+      if (ctx.state === "suspended") ctx.resume().catch(() => {});
+
+      const sess = state.session;
+      proc.onaudioprocess = (ev) => {
+        if (!pageStt.on || sess !== state.session) return;
+        const curV = state.video || getVideo();
+        if (!curV || curV.paused || curV.ended || isAdPlaying()) return;
+        const inp = ev.inputBuffer.getChannelData(0);
+        if (!pageStt.chunks.length) pageStt.chunkStartVideoTime = Number(curV.currentTime || 0);
+        const copy = new Float32Array(inp.length);
+        copy.set(inp);
+        let sq = 0;
+        for (let i = 0; i < copy.length; i++) sq += copy[i] * copy[i];
+        const frameRms = Math.sqrt(sq / copy.length);
+        pageStt.chunks.push(copy);
+        pageStt.samplesCount += copy.length;
+        if (frameRms < 0.008) pageStt.silenceFrames += 1; else pageStt.silenceFrames = 0;
+        const sec = pageStt.samplesCount / pageStt.sampleRate;
+        if (sec >= 4.6 || (sec >= 2.3 && pageStt.silenceFrames >= 5)) {
+          const batch = pageStt.chunks;
+          const tot = pageStt.samplesCount;
+          const t0 = pageStt.chunkStartVideoTime;
+          pageStt.chunks = [];
+          pageStt.samplesCount = 0;
+          pageStt.silenceFrames = 0;
+          void pageSttSendChunk(batch, tot, pageStt.sampleRate, t0, sess);
+        }
+      };
+      return true;
+    } catch (e) {
+      pageSttStop();
+      firefoxDubShowNotice("ضبط مستقیم صدای این ویدیو در فایرفاکس مجاز نشد؛ برای دوبله بدون زیرنویس این ویدیو از وب‌اپلیکیشن app.sub-ify.site استفاده کن.");
+      return false;
+    }
+  }
+  function firefoxDubEnable(fromAudio, audioEnabledOverride) {
     if (!isFirefoxRuntime()) return;
     state.firefoxDubEnabled = true;
-    state.firefoxDubAudioEnabled = state.settings?.dubbingAudioEnabled !== false;
+    state.firefoxDubEnabledAt = Date.now();
+    state.firefoxDubAudioEnabled = typeof audioEnabledOverride === "boolean" ? audioEnabledOverride : (state.settings?.dubbingAudioEnabled !== false);
+    if (fromAudio) pageSttStart();
     void firefoxDubEnsureAudio().catch(() => {});
     firefoxDubPump(Number(state.video?.currentTime || 0));
   }
@@ -3530,6 +3925,8 @@ function setSafeHTML(el, html) {
 
   function firefoxDubDisable() {
     state.firefoxDubEnabled = false;
+    state.firefoxDubEnabledAt = 0;
+    pageSttStop();
     firefoxDubStopSources();
     state.firefoxDubScheduled.clear();
     firefoxDubRestoreVolume(state.video);
@@ -3583,6 +3980,20 @@ function setSafeHTML(el, html) {
           <span class="subify-panel-switch-track"></span>
         </label>
       </label>
+      <label class="subify-panel-row subify-panel-toggle-row" title="با بردن ماوس روی متن زیرنویس، ویدیو موقتاً متوقف می‌شود تا راحت بخوانی">
+        <span>توقف روی زیرنویس (Hover)</span>
+        <label class="subify-panel-switch subify-panel-switch-sm">
+          <input type="checkbox" id="subify-panel-hoverpause">
+          <span class="subify-panel-switch-track"></span>
+        </label>
+      </label>
+      <label class="subify-panel-row subify-panel-toggle-row" title="ترجمه فارسی تار می‌شود و با رفتن ماوس یا کلیک نمایان می‌گردد (Alt+H)">
+        <span>تار کردن ترجمه (یادگیری)</span>
+        <label class="subify-panel-switch subify-panel-switch-sm">
+          <input type="checkbox" id="subify-panel-blur">
+          <span class="subify-panel-switch-track"></span>
+        </label>
+      </label>
       <div class="subify-panel-row subify-panel-offset-row">
         <span>هماهنگی زیرنویس</span>
         <span class="subify-panel-offset-controls">
@@ -3595,6 +4006,16 @@ function setSafeHTML(el, html) {
         <button type="button" id="subify-panel-transcript"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h8"/></svg><span>ترنسکریپت</span></button>
         <button type="button" id="subify-panel-more" title="تنظیمات Subify" aria-label="تنظیمات Subify"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>تنظیمات</span></button>
       </div>
+      <div class="subify-panel-v3-tools">
+        <button type="button" class="subify-panel-v3-btn" id="subify-panel-prev-cue" title="رفتن به جمله قبلی (Alt+←)"><span>‹ جمله قبل</span></button>
+        <button type="button" class="subify-panel-v3-btn" id="subify-panel-next-cue" title="رفتن به جمله بعدی (Alt+→)"><span>جمله بعد ›</span></button>
+        <button type="button" class="subify-panel-v3-btn" id="subify-panel-loop-cue" title="تکرار خودکار جمله فعلی (Alt+R)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg><span>تکرار جمله</span></button>
+        <button type="button" class="subify-panel-v3-btn" id="subify-panel-upload-srt" title="بارگذاری فایل زیرنویس SRT یا VTT روی این ویدیو"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>آپلود SRT</span></button>
+        <button type="button" class="subify-panel-v3-btn wide" id="subify-panel-exclude-scope" title="خاموش کردن دائمی Subify فقط روی همین کانال یا سایت"><span>خاموش در این سایت/کانال</span></button>
+        <button type="button" class="subify-panel-v3-btn wide" id="subify-panel-webapp" title="ارسال این ویدیو به استودیوی وب‌اپ برای دانلود MP4 دوبله‌شده یا سافت‌ساب"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 9 5 3-5 3z"/></svg><span>دانلود MP4 / استودیوی وب‌اپ</span></button>
+        <input type="file" id="subify-panel-srt-input" accept=".srt,.vtt,text/vtt,application/x-subrip,text/plain" style="display:none">
+      </div>
+      <div id="subify-panel-v3-status" class="subify-panel-v3-status" hidden></div>
       <div class="subify-panel-ai">
         <button type="button" id="subify-panel-ai-toggle" class="subify-panel-ai-toggle" aria-expanded="false" aria-controls="subify-panel-ai-menu"></button>
         <div id="subify-panel-ai-menu" class="subify-panel-ai-menu" role="group" hidden>
@@ -3605,11 +4026,17 @@ function setSafeHTML(el, html) {
           <button type="button" data-ai-page="shadow.html" data-ai-key="shadow"></button>
         </div>
       </div>
-      <div class="subify-panel-hint">زبان، فونت، لحن و واژه‌نامه: آیکون Subify کنار نوار آدرس</div>
+      <div class="subify-panel-hint">میان‌برها: Alt+←/→ جمله · Alt+H تار · Alt+C کپی · Alt+R تکرار · Alt+S زیرنویس</div>
     `);
     panel.querySelector("#subify-panel-subtitle").addEventListener("change", (e) => setSubtitleEnabled(e.target.checked));
     panel.querySelector("#subify-panel-dubbing").addEventListener("change", (e) => togglePanelDubbing(e.target.checked));
     panel.querySelector("#subify-panel-bilingual").addEventListener("change", (e) => applyPanelSetting({ displayMode: e.target.checked ? "dual" : "translation" }));
+    panel.querySelector("#subify-panel-hoverpause")?.addEventListener("change", (e) => applyPanelSetting({ hoverPauseEnabled: !!e.target.checked }));
+    panel.querySelector("#subify-panel-blur")?.addEventListener("change", (e) => {
+      const on = !!e.target.checked;
+      applyPanelSetting({ blurTranslation: on });
+      state.overlay?.classList?.toggle("subify-blur-fa", on);
+    });
     // AI tools: a small group of links that open the extension pages in a new tab.
     const aiToggle = panel.querySelector("#subify-panel-ai-toggle");
     const aiMenu = panel.querySelector("#subify-panel-ai-menu");
@@ -3651,9 +4078,170 @@ function setSafeHTML(el, html) {
     panel.querySelector("#subify-panel-transcript").addEventListener("click", () => toggleTranscriptPanel());
     panel.querySelector("#subify-panel-more").addEventListener("click", () => {
       panel.classList.remove("subify-panel-open");
-      // The background opens the options page; a content script cannot do it.
       browser.runtime.sendMessage({ type: "subify-open-options" }).catch(() => {});
     });
+
+    // Subify 3.0 In-Player Superpowers: Loop Current Sentence + Custom SRT/VTT Upload + Web App Studio Handoff
+    const v3Status = panel.querySelector("#subify-panel-v3-status");
+    const showV3Status = (msg) => {
+      if (!v3Status) return;
+      v3Status.textContent = msg;
+      v3Status.hidden = !msg;
+    };
+
+    const loopBtn = panel.querySelector("#subify-panel-loop-cue");
+    const toggleLoopCue = () => {
+      state.loopCueEnabled = !state.loopCueEnabled;
+      if (state.loopCueEnabled) {
+        const c = state.activeCue || activeCue(Number(state.video?.currentTime || 0));
+        state.loopCueRef = c ? { start: Number(c.start || 0), end: Number(c.end || 0) } : null;
+        showV3Status(state.loopCueRef ? "تکرار خودکار جمله فعال شد (Alt+R)" : "صبر کنید تا زیرنویس پخش شود…");
+      } else {
+        state.loopCueRef = null;
+        showV3Status("");
+      }
+      if (loopBtn) loopBtn.classList.toggle("active", !!state.loopCueEnabled);
+    };
+    if (loopBtn) loopBtn.addEventListener("click", toggleLoopCue);
+    const jumpAdjacentCue = (delta) => {
+      const v = state.video;
+      const src = state.cues.length ? state.cues : state.generatedCues;
+      if (!v || !src.length) { showV3Status("زیرنویسی برای پرش آماده نیست"); return; }
+      const off = Number(state.settings?.subtitleOffsetSec || 0);
+      const t = Number(v.currentTime || 0) + off;
+      let idx = src.findIndex(c => t >= c.start && t < c.end);
+      if (idx === -1) {
+        idx = src.reduce((best, c, i) => (c.start <= t ? i : best), 0);
+      }
+      const next = Math.max(0, Math.min(src.length - 1, idx + delta));
+      const target = src[next];
+      if (!target) return;
+      try { v.currentTime = Math.max(0, Number(target.start || 0) - off + 0.02); } catch (_) {}
+      if (state.loopCueEnabled) state.loopCueRef = { start: Number(target.start || 0), end: Number(target.end || 0) };
+    };
+    const copyActiveCueNow = () => {
+      const c = state.activeCue || activeCue(Number(state.video?.currentTime || 0));
+      if (!c) { showV3Status("جمله‌ای روی صفحه نیست"); return; }
+      const fa = state.translations.get(c.id) || state.activeFa || "";
+      const out = (fa && c.text && fa !== c.text) ? (c.text + "\n" + fa) : (fa || c.text || "");
+      if (out && navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(out).then(() => {
+          subifyFreeNoticeSeen.delete("copied_cue");
+          subifyFreeAiNotice("جمله فعلی در کلیپ‌بورد کپی شد ✓", "copied_cue");
+        }).catch(() => {});
+      }
+    };
+    panel.querySelector("#subify-panel-prev-cue")?.addEventListener("click", () => jumpAdjacentCue(-1));
+    panel.querySelector("#subify-panel-next-cue")?.addEventListener("click", () => jumpAdjacentCue(1));
+    const exclBtn = panel.querySelector("#subify-panel-exclude-scope");
+    if (exclBtn) {
+      exclBtn.addEventListener("click", () => {
+        const sc = currentExclusionScope();
+        const cur = Array.isArray(state.settings?.excludedScopes) ? state.settings.excludedScopes.slice() : [];
+        const exists = cur.includes(sc);
+        const nextList = exists ? cur.filter(x => x !== sc) : cur.concat([sc]);
+        applyPanelSetting({ excludedScopes: nextList });
+        if (!exists) {
+          state.overlay?.classList?.remove("subify-visible");
+          state.player?.classList?.remove("subify-hide-native-cc");
+          showV3Status("Subify روی این سایت/کانال خاموش شد ✓");
+        } else {
+          showV3Status("Subify روی این سایت/کانال دوباره فعال شد ✓");
+          if (state.video) void translateViewport(state.session, Number(state.video.currentTime || 0));
+        }
+        syncPlayerPanel(panel);
+      });
+    }
+    if (!window.__sfyV3LoopKeyBound) {
+      window.__sfyV3LoopKeyBound = true;
+      window.addEventListener("keydown", (ev) => {
+        if (!ev.altKey || ev.ctrlKey || ev.metaKey) return;
+        const tag = (ev.target && ev.target.tagName) ? ev.target.tagName.toLowerCase() : "";
+        if (tag === "input" || tag === "textarea" || ev.target?.isContentEditable) return;
+        const k = String(ev.key || "").toLowerCase();
+        if (k === "r") {
+          ev.preventDefault();
+          toggleLoopCue();
+        } else if (k === "s") {
+          ev.preventDefault();
+          setSubtitleEnabled(state.settings?.subtitleEnabled === false);
+        } else if (k === "b") {
+          ev.preventDefault();
+          applyPanelSetting({ displayMode: state.settings?.displayMode === "dual" ? "translation" : "dual" });
+        } else if (k === "[") {
+          ev.preventDefault();
+          stepOffset(-0.5);
+        } else if (k === "]") {
+          ev.preventDefault();
+          stepOffset(0.5);
+        } else if (k === "-" || k === "=") {
+          ev.preventDefault();
+          const curSz = Number(state.settings?.fontSize || 24);
+          const nextSz = Math.max(14, Math.min(54, curSz + (k === "=" ? 2 : -2)));
+          applyPanelSetting({ fontSize: nextSz });
+        } else if (k === "arrowleft") {
+          ev.preventDefault();
+          jumpAdjacentCue(-1);
+        } else if (k === "arrowright") {
+          ev.preventDefault();
+          jumpAdjacentCue(1);
+        } else if (k === "h") {
+          ev.preventDefault();
+          const nextBlur = state.settings?.blurTranslation !== true;
+          applyPanelSetting({ blurTranslation: nextBlur });
+          state.overlay?.classList?.toggle("subify-blur-fa", nextBlur);
+        } else if (k === "c") {
+          ev.preventDefault();
+          copyActiveCueNow();
+        }
+      });
+    }
+
+    const srtBtn = panel.querySelector("#subify-panel-upload-srt");
+    const srtInput = panel.querySelector("#subify-panel-srt-input");
+    if (srtBtn && srtInput) {
+      srtBtn.addEventListener("click", () => srtInput.click());
+      srtInput.addEventListener("change", () => {
+        const f = srtInput.files && srtInput.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dir = globalThis.SubifyStyleDirector;
+          const parsed = (dir && dir.parseSubtitleFile) ? dir.parseSubtitleFile(String(reader.result || "")) : [];
+          if (!parsed.length) {
+            showV3Status("فایل زیرنویس معتبر نبود (SRT/VTT)");
+            return;
+          }
+          state.cues = parsed;
+          state.translations.clear();
+          state.translating.clear();
+          state.lastShownId = "";
+          const sample = parsed.slice(0, 10).map((c) => c.text).join(" ");
+          const targetLang = String(state.settings?.targetLanguage || "fa").split("-")[0].toLowerCase();
+          const alreadyTranslated = (targetLang === "fa" && dir && dir.isMostlyPersian && dir.isMostlyPersian(sample));
+          if (alreadyTranslated) {
+            parsed.forEach((c) => state.translations.set(c.id, c.text));
+          }
+          if (state.settings && state.settings.subtitleEnabled === false) {
+            setSubtitleEnabled(true);
+          }
+          showV3Status(alreadyTranslated
+            ? ("✓ " + parsed.length + " خط ترجمه‌شده بارگذاری شد (۰ هزینه)")
+            : ("✓ " + parsed.length + " خط بارگذاری شد · ترجمه خودکار فعال"));
+          srtInput.value = "";
+        };
+        reader.readAsText(f, "UTF-8");
+      });
+    }
+
+    const webAppBtn = panel.querySelector("#subify-panel-webapp");
+    if (webAppBtn) {
+      webAppBtn.addEventListener("click", () => {
+        const curUrl = location.href || "";
+        try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(curUrl); } catch (_) {}
+        window.open("https://app.sub-ify.site/?source=extension&url=" + encodeURIComponent(curUrl), "_blank", "noopener");
+      });
+    }
     return panel;
   }
 
@@ -3673,6 +4261,17 @@ function setSafeHTML(el, html) {
     }
     const bilingualToggle = panel.querySelector("#subify-panel-bilingual");
     if (bilingualToggle) bilingualToggle.checked = s.displayMode === "dual";
+    const hpToggle = panel.querySelector("#subify-panel-hoverpause");
+    if (hpToggle) hpToggle.checked = s.hoverPauseEnabled === true;
+    const blurToggle = panel.querySelector("#subify-panel-blur");
+    if (blurToggle) blurToggle.checked = s.blurTranslation === true;
+    const exclBtnSync = panel.querySelector("#subify-panel-exclude-scope");
+    if (exclBtnSync) {
+      const isEx = isCurrentScopeExcluded();
+      exclBtnSync.classList.toggle("danger-on", isEx);
+      const spTxt = exclBtnSync.querySelector("span");
+      if (spTxt) spTxt.textContent = isEx ? "فعال‌سازی مجدد در این سایت/کانال" : "خاموش در این سایت/کانال";
+    }
     const bilingualLabel = panel.querySelector("#subify-panel-bilingual-label");
     if (bilingualLabel) bilingualLabel.textContent = aiUi().bilingual;
     const offsetValue = panel.querySelector("#subify-panel-offset-value");
@@ -3847,6 +4446,17 @@ function setSafeHTML(el, html) {
       }
     }
 
+    if (state.loopCueEnabled && state.video && !state.video.paused) {
+      if (!state.loopCueRef && state.activeCue) {
+        state.loopCueRef = { start: Number(state.activeCue.start || 0), end: Number(state.activeCue.end || 0) };
+      }
+      if (state.loopCueRef && state.loopCueRef.end > state.loopCueRef.start + 0.15) {
+        const vNow = Number(state.video.currentTime || 0);
+        if (vNow >= state.loopCueRef.end - 0.06 || vNow < state.loopCueRef.start - 0.6) {
+          state.video.currentTime = Math.max(0, state.loopCueRef.start);
+        }
+      }
+    }
     const cue = activeCue(now);
     if (!cue) {
       hide();
@@ -4656,7 +5266,7 @@ browser.runtime.onMessage.addListener((msg)=>{
   applySubtitleBatch(msg.results);
   return false;
 });
-  browser.runtime.onMessage.addListener((msg,sender,sendResponse)=>{if(msg?.type==="firefox-dub-toggle"){if(typeof msg.wallet==="boolean")state.firefoxDubWallet=msg.wallet;if(msg.enabled)firefoxDubEnable();else firefoxDubDisable();sendResponse({ok:true});return false;}if(msg?.type==="firefox-dub-audio-toggle"){firefoxDubSetAudioEnabled(msg.enabled);sendResponse({ok:true});return false;}if(msg?.type==="subify-get-current-cue"){const now=Number(state.video?.currentTime||0),cue=activeCue(now);sendResponse({ok:true,cue:cue?{id:cue.id,start:cue.start,end:cue.end,text:cue.text,fa:state.translations.get(cue.id)||""}:null,videoId:state.videoId,currentTime:now});return false;}if(msg?.type==="subify-refresh-settings"){state.videoSettingsLoaded=false;void loadSettings();sendResponse({ok:true});return false;}if(msg?.type==="subify-clear-local-cache"){void clearLocalCache().then(()=>sendResponse({ok:true}));return true;}if(msg?.type==="subify-target-language-changed"){(async()=>{state.translations.clear();state.lastShownId="";state.persistentCacheLoaded=false;state.persistentCacheKey="";await loadSettings();if(state.trackKey){const base=state.trackKey.replace(/\|tl:[^|]*$/,"");state.trackKey=withTargetLang(base);}await loadPersistentTranslations();if(state.cues.length)void queueTranslateAll(state.cues,state.session,Number(state.video?.currentTime||0));sendResponse({ok:true});})();return true;}if(msg?.type==="subify-live-capture-started"){liveBeginCapture();state.liveTimeBase=Number(state.video?.currentTime||0);state.liveCue=null;state.liveHoldAt=null;state.liveForcedPause=false;state.lastLiveCueStart=null;return false;}if(msg?.type==="subify-live-hold"){if(!liveHold.userPaused)state.liveHoldAt=state.liveTimeBase+(Number(msg.at)||0);return false;}if(msg?.type==="subify-live-cue"){onLiveCue(msg);return false;}if(msg?.type==="subify-toggle-transcript"){toggleTranscriptPanel();sendResponse({ok:true,open:Boolean(state.transcriptPanelEl)});return false;}if(msg?.type==="subify-generated-subtitle-cue"){addGeneratedCue(msg.start,msg.end,msg.text);return false;}return false;});
+  browser.runtime.onMessage.addListener((msg,sender,sendResponse)=>{if(msg?.type==="firefox-dub-toggle"){if(typeof msg.wallet==="boolean")state.firefoxDubWallet=msg.wallet;if(msg.enabled)firefoxDubEnable(msg.fromAudio===true,msg.audioEnabled);else firefoxDubDisable();sendResponse({ok:true});return false;}if(msg?.type==="firefox-dub-audio-toggle"){firefoxDubSetAudioEnabled(msg.enabled);sendResponse({ok:true});return false;}if(msg?.type==="subify-get-current-cue"){const now=Number(state.video?.currentTime||0),cue=activeCue(now);sendResponse({ok:true,cue:cue?{id:cue.id,start:cue.start,end:cue.end,text:cue.text,fa:state.translations.get(cue.id)||""}:null,videoId:state.videoId,currentTime:now});return false;}if(msg?.type==="subify-refresh-settings"){state.videoSettingsLoaded=false;void loadSettings();sendResponse({ok:true});return false;}if(msg?.type==="subify-clear-local-cache"){void clearLocalCache().then(()=>sendResponse({ok:true}));return true;}if(msg?.type==="subify-target-language-changed"){(async()=>{state.translations.clear();state.lastShownId="";state.persistentCacheLoaded=false;state.persistentCacheKey="";await loadSettings();if(state.trackKey){const base=state.trackKey.replace(/\|tl:[^|]*$/,"");state.trackKey=withTargetLang(base);}await loadPersistentTranslations();if(state.cues.length)void queueTranslateAll(state.cues,state.session,Number(state.video?.currentTime||0));sendResponse({ok:true});})();return true;}if(msg?.type==="subify-live-capture-started"){liveBeginCapture();state.liveTimeBase=Number(state.video?.currentTime||0);state.liveCue=null;state.liveHoldAt=null;state.liveForcedPause=false;state.lastLiveCueStart=null;return false;}if(msg?.type==="subify-live-hold"){if(!liveHold.userPaused)state.liveHoldAt=state.liveTimeBase+(Number(msg.at)||0);return false;}if(msg?.type==="subify-live-cue"){onLiveCue(msg);return false;}if(msg?.type==="subify-toggle-transcript"){toggleTranscriptPanel();sendResponse({ok:true,open:Boolean(state.transcriptPanelEl)});return false;}if(msg?.type==="subify-generated-subtitle-cue"){addGeneratedCue(msg.start,msg.end,msg.text,msg.translation||"",msg.fromStt!==false);return false;}return false;});
 
   // Progress pill (top corner): the lines translated so far for this video. The labels live here because this content
   // script has no UI-language layer. The pill fades out a moment after the last line.

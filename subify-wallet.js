@@ -121,13 +121,63 @@
       btn("sign-in", T("ورود با GitHub"), ' data-provider="github"') + "</div>" : "";
     return '<div class="sfw-error" role="alert"><p>' + esc(reason) + "</p>" + cause + signIn + btn(retryAct, T("تلاش دوباره")) + "</div>";
   }
-  function balanceHtml(w, minute) {
+  function resolveAudioRates(audioCfg) {
+    if (!audioCfg || typeof audioCfg !== "object") return { sttKnown: false, sttFree: false, sttPerMin: 0, ttsFree: false, ttsPer1k: 0, ttsPerMin: 0 };
+    const sttModel = String(audioCfg.stt_model || (Array.isArray(audioCfg.stt_models) ? audioCfg.stt_models[0] : "") || "");
+    const sttPrices = (audioCfg.stt_prices && typeof audioCfg.stt_prices === "object") ? audioCfg.stt_prices : {};
+    let sttKnown = false, sttFree = false, sttPerMin = 0;
+    if (sttModel && Object.prototype.hasOwnProperty.call(sttPrices, sttModel)) {
+      const sv = Number(sttPrices[sttModel]);
+      if (isFinite(sv) && sv >= 0) { sttKnown = true; sttFree = sv === 0; sttPerMin = sv; }
+    } else if (Number(audioCfg.stt_toman_min) > 0) {
+      sttKnown = true; sttPerMin = Number(audioCfg.stt_toman_min);
+    }
+    const ttsModel = String(audioCfg.tts_model || (Array.isArray(audioCfg.tts_models) ? audioCfg.tts_models[0] : "") || "");
+    const ttsPrices = (audioCfg.tts_prices && typeof audioCfg.tts_prices === "object") ? audioCfg.tts_prices : {};
+    let ttsFree = false, ttsPer1k = 0;
+    if (ttsModel && Object.prototype.hasOwnProperty.call(ttsPrices, ttsModel)) {
+      const tv = Number(ttsPrices[ttsModel]);
+      if (isFinite(tv) && tv >= 0) { ttsFree = tv === 0; ttsPer1k = tv; }
+    } else if (Number(audioCfg.tts_toman_1k || audioCfg.toman_per_1k_chars) > 0) {
+      ttsPer1k = Number(audioCfg.tts_toman_1k || audioCfg.toman_per_1k_chars);
+    }
+    const ttsPerMin = ttsPer1k > 0 ? Math.round(ttsPer1k * 0.84) : 0;
+    return { sttKnown, sttFree, sttPerMin, ttsFree, ttsPer1k, ttsPerMin };
+  }
+
+  function serviceBreakdownChips(creditToman, minute, audioCfg) {
+    const v = Number(creditToman) || 0;
+    if (!(v > 0)) return "";
+    const trPer = minute && Number(minute.toman_per_minute) > 0 ? Number(minute.toman_per_minute) : 0;
+    const ar = resolveAudioRates(audioCfg);
+    const items = [];
+    if (trPer > 0) {
+      items.push(T("ترجمه: ~{m} دقیقه (واحد: ~{r} ت/دقیقه)", { m: dig(Math.floor(v / trPer)), r: fmt(Math.round(trPer)) }));
+    }
+    if (ar.sttKnown) {
+      items.push(ar.sttFree
+        ? T("STT: رایگان (۰ ت/دقیقه صدا)", {})
+        : T("STT: ~{m} دقیقه (واحد: ~{r} ت/دقیقه صدا)", { m: dig(Math.floor(v / ar.sttPerMin)), r: fmt(Math.round(ar.sttPerMin)) }));
+    }
+    if (ar.ttsPer1k > 0 && ar.ttsPerMin > 0) {
+      const k = Math.round((v / ar.ttsPer1k) * 10) / 10;
+      items.push(T("TTS: ~{k} هزار کاراکتر (واحد: {r} ت/۱٬۰۰۰ کاراکتر)", { k: dig(k), r: fmt(Math.round(ar.ttsPer1k)) }));
+      if (trPer > 0) {
+        const dubRate = ar.sttPerMin + trPer + ar.ttsPerMin;
+        const dubFull = Math.floor(v / dubRate);
+        items.push(T("دوبله کامل: ~{m} دقیقه (~{r} ت/دقیقه ویدیو)", { m: dig(dubFull), r: fmt(Math.round(dubRate)) }));
+      }
+    }
+    if (!items.length) return "";
+    return '<div class="sfw-breakdown">' + items.map((x) => "<span>" + esc(x) + "</span>").join("") + "</div>";
+  }
+
+  function balanceHtml(w, minute, audioCfg) {
     const av = tomanField(w, "available");
-    const bc = minuteCount(av, minute);
-    const mpB = bc === null ? "" : T("معادل حدود {m} دقیقه ترجمه با مدل پایه", { m: dig(bc) });
+    const bd = av == null ? "" : serviceBreakdownChips(Math.max(0, av), minute, audioCfg);
     return '<section class="sfw-card sfw-balance"><span class="sfw-k">' + esc(T("قابل استفاده")) + "</span>" +
       '<div class="sfw-big">' + esc(tomanOrUnknown(av == null ? null : Math.max(0, av))) + "</div>" +
-      (mpB ? '<div style="font-size:12px;opacity:.75;margin-bottom:6px">' + esc(mpB) + "</div>" : "") +
+      bd +
       '<div class="sfw-row"><span>' + esc(T("کل موجودی")) + "</span><b>" + esc(tomanOrUnknown(tomanField(w, "balance"))) + "</b></div>" +
       '<div class="sfw-row"><span>' + esc(T("در نگهداری برای کار در حال اجرا")) + "</span><b>" + esc(tomanOrUnknown(tomanField(w, "held"))) + "</b></div></section>";
   }
@@ -165,18 +215,16 @@
     const v = Number(toman) || 0;
     return per && v > 0 ? Math.floor(v / per) : null;
   }
-  function planRow(p, minute) {
+  function planRow(p, minute, audioCfg) {
     const name = PLAN_NAMES[p.plan_code] ? T(PLAN_NAMES[p.plan_code]) : String(p.plan_code || "");
     const bill = BILLING[p.billing] ? T(BILLING[p.billing]) : String(p.billing || "");
     const credit = typeof p.credit_micro === "number" ? p.credit_micro / 1e6 : null;
-    const mc = credit == null ? null : minuteCount(credit, minute);
-    const mp = mc === null ? "" : T("حدود {m} دقیقه ترجمه (با مدل پایه)", { m: dig(mc) });
     const line = credit == null ? "" : (p.plan_code === "topup"
-      ? (mp ? T("{n} تومان اعتبار · {m}", { n: fmt(credit), m: mp }) : T("اعتبار {n} تومان", { n: fmt(credit) }))
-      : (mp ? T("{n} تومان اعتبار · {m} · اعتبار {days} روز", { n: fmt(credit), m: mp, days: dig(Number(p.period_days) || 0) })
-        : T("اعتبار {n} تومان · {days} روز", { n: fmt(credit), days: fmt(Number(p.period_days) || 0) })));
-    return '<div class="sfw-plan"><div><strong>' + esc(name) + (bill ? " · " + esc(bill) : "") + '</strong><div class="sfw-sub">' +
-      esc(line) + '</div></div><button type="button" class="sfw-btn main" data-sfw="pay-plan" data-code="' + esc(p.plan_code) +
+      ? T("{n} تومان اعتبار کیف پول", { n: fmt(credit) })
+      : T("{n} تومان اعتبار · مدت استفاده {days} روز", { n: fmt(credit), days: dig(Number(p.period_days) || 0) }));
+    const bd = credit == null ? "" : serviceBreakdownChips(credit, minute, audioCfg);
+    return '<div class="sfw-plan"><div style="flex:1;min-width:0"><strong>' + esc(name) + (bill ? " · " + esc(bill) : "") + '</strong><div class="sfw-sub">' +
+      esc(line) + '</div>' + bd + '</div><button type="button" class="sfw-btn main" data-sfw="pay-plan" data-code="' + esc(p.plan_code) +
       '" data-billing="' + esc(p.billing) + '">' + esc(toman(p.price_toman)) + "</button></div>";
   }
   function plansHtml(st) {
@@ -184,11 +232,14 @@
     if (!st.plans) return note(T("در حال بارگذاری بسته‌ها…"));
     if (!st.plans.length) return note(T("هیچ بسته‌ای برای فروش نیست."));
     const pm = (st.data && st.data.minute) || st.planMinute || null;
+    const ac = st.audioCfg || null;
     const subs = st.plans.filter((p) => p.plan_code !== "topup");
     const tops = st.plans.filter((p) => p.plan_code === "topup");
     let h = "";
-    if (subs.length) h += '<h3 class="sfw-h">' + esc(T("اشتراک")) + "</h3>" + subs.map((p) => planRow(p, pm)).join("");
-    if (tops.length) h += '<h3 class="sfw-h">' + esc(T("شارژ اعتبار")) + "</h3>" + tops.map((p) => planRow(p, pm)).join("");
+    if (subs.length) h += '<h3 class="sfw-h">' + esc(T("اشتراک")) + "</h3>" + subs.map((p) => planRow(p, pm, ac)).join("");
+    if (tops.length) h += '<h3 class="sfw-h">' + esc(T("شارژ اعتبار")) + "</h3>" + tops.map((p) => planRow(p, pm, ac)).join("");
+    h += '<div class="sfw-sub" style="margin-top:8px;opacity:.82;line-height:1.6">' +
+      esc(T("کیف پول تومانی است؛ دقیقه‌ها برآورد مدل پایه (۸۴۰ کاراکتر/دقیقه) هستند و بسته به مدل انتخابی و تراکم گفتار تغییر می‌کنند.")) + "</div>";
     return h;
   }
 
@@ -199,7 +250,7 @@
     if (st.walletErr) return h + errorHtml(st.walletErr, "refresh", "کیف پول بارگذاری نشد.");
     if (!st.data) return h + note(T("در حال بارگذاری کیف پول…"));
     const w = st.data.wallet || {};
-    h += balanceHtml(w, st.data.minute);
+    h += balanceHtml(w, st.data.minute, st.audioCfg);
     h += '<div class="sfw-actions">' + btn("open-topup", T("شارژ کیف پول"), ' data-from="wallet"', "main wide") + "</div>";
     h += lotsHtml(w.lots);
     h += '<h3 class="sfw-h">' + esc(T("تاریخچه پرداخت‌ها")) + "</h3>" + invoicesHtml(st.data.invoices);
@@ -211,7 +262,7 @@
   function topupHtml(st) {
     let h = head(T("شارژ کیف پول")) + waitingHtml(st);
     if (st.job != null) {
-      h += '<section class="sfw-card"><div class="sfw-sub">' + esc(T("هزینهٔ تقریبی این کار: {n} تومان", { n: fmt(st.job) })) +
+      h += '<section class="sfw-card"><div class="sfw-sub">' + esc(T("هزینهٔ دقیق این کار: {n} تومان", { n: fmt(st.job) })) +
         '</div><div class="sfw-sub">' + esc(T("مبلغ پرداخت: {n} تومان", { n: fmt(jobAmount(st.job)) })) + "</div>" +
         btn("pay-job", T("پرداخت همین مبلغ و شارژ کیف پول"), "", "main wide") + "</section>";
     }
@@ -242,7 +293,7 @@
     const openTab = d.openTab;
     const now = d.now || (() => Date.now());
     const listeners = [];
-    const st = { screen: "main", from: "main", data: null, walletErr: null, plans: null, plansErr: null, job: null,
+    const st = { screen: "main", from: "main", data: null, walletErr: null, plans: null, plansErr: null, audioCfg: null, job: null,
       msg: "", msgKind: "", busy: false, lastOrder: null, last: -Infinity };
 
     function emit() { listeners.forEach((f) => f(st)); }
@@ -256,6 +307,7 @@
     // auth/wallet.php. The server settles unpaid invoices when it is read, so a second read shows the new state.
     async function refreshWallet() {
       const r = await ask({ path: "/auth/wallet.php" });
+      if (!st.audioCfg) loadAudioCfg();
       if (r.ok && r.json && r.json.ok) {
         st.data = r.json;
         st.walletErr = null;
@@ -279,10 +331,18 @@
       return refreshWallet();
     }
     // auth/pay.php?action=plans: the prices and plans are the server's, nothing is kept here.
+    async function loadAudioCfg() {
+      const r = await ask({ path: "/auth/audio.php?action=config" });
+      if (r.ok && r.json && r.json.ok) { st.audioCfg = r.json; emit(); }
+    }
     async function loadPlans() {
-      const r = await ask({ path: "/auth/pay.php?action=plans" });
-      if (r.ok && r.json && r.json.ok && Array.isArray(r.json.plans)) set({ plans: r.json.plans, planMinute: r.json.minute || null, plansErr: null });
-      else set({ plans: null, plansErr: { error: (r.json && r.json.error) || r.error || "network", status: r.status || 0 } });
+      const [r, ar] = await Promise.all([
+        ask({ path: "/auth/pay.php?action=plans" }),
+        ask({ path: "/auth/audio.php?action=config" })
+      ]);
+      const ac = (ar.ok && ar.json && ar.json.ok) ? ar.json : st.audioCfg;
+      if (r.ok && r.json && r.json.ok && Array.isArray(r.json.plans)) set({ plans: r.json.plans, planMinute: r.json.minute || null, audioCfg: ac, plansErr: null });
+      else set({ plans: null, audioCfg: ac, plansErr: { error: (r.json && r.json.error) || r.error || "network", status: r.status || 0 } });
     }
     // Creates the invoice, then opens the gateway in a NEW tab. This tab and the popup stay where they are.
     async function order(path, body, kind) {

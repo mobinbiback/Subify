@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fa" dir="rtl">
+<html class="sfy-popup-root" lang="fa" dir="rtl">
 <head>
 <script src="sfy-consent-gate.js"></script>
 <meta name="sby-build" content="4d6f62696e626962616b">
@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Subify</title>
 <link rel="stylesheet" href="popup.css"/>
+<link rel="stylesheet" href="sfy-v3-redesign.css"/>
 <style id="i18n-dir">
 @font-face{font-family:"InterUI";src:url("fonts/Inter-400.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"InterUI";src:url("fonts/Inter-700.woff2") format("woff2");font-weight:700 900;font-display:swap}
@@ -58,95 +59,197 @@ html:not([lang="fa"]):not([lang="ar"]) body,html:not([lang="fa"]):not([lang="ar"
 <div class="shell">
 
 <header class="app-head">
-  <div class="brand">
-    <span class="brand-mark"><img src="icons/icon48.png" alt=""></span>
-    <h1>Subify</h1>
-    <a id="whatsNewLink" class="ver-pill" href="whatsnew.html" target="_blank" rel="noopener" title="ببین در این نسخه چه چیزی تازه شده" aria-label="تازه‌های این نسخه"><span id="today">v2.12.0</span></a>
+  <div class="sfy-head-account">
+    <img class="sfy-head-logo" src="icons/icon48.png" alt="سابیفای">
+    <div class="wallet-capsule" id="walletIn" hidden>
+      <span class="wc-dot" aria-hidden="true"></span>
+      <span class="wc-text"><span class="wc-label">موجودی:</span> <span id="walletAmount">—</span> <span class="wc-unit">تومان</span></span>
+      <button type="button" class="wc-charge" data-sfw="open-wallet" title="شارژ کیف پول">+</button>
+    </div>
+    <a class="wallet-capsule wallet-capsule-out" id="walletOut" href="https://my.sub-ify.site/?source=extension" target="_blank" rel="noopener">
+      <span class="wc-text">ورود</span>
+    </a>
   </div>
-  <div class="header-actions">
+  <div class="sfy-head-right header-actions">
     <span id="sfwStatus" hidden></span>
-    <button id="themeToggle" class="icon-btn" type="button" title="روشن یا تیره کردن ظاهر" aria-label="روشن یا تیره کردن ظاهر"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
-    <button id="openFullSettings" class="icon-btn" type="button" title="باز کردن تنظیمات کامل" aria-label="باز کردن تنظیمات کامل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
+    <a id="whatsNewLink" hidden href="whatsnew.html" target="_blank" rel="noopener"><span id="today">v4.4.1</span></a>
+    <label class="sfy-simple-toggle">
+      <span>حالت ساده</span>
+      <input id="sfySimpleModeChk" class="switch" type="checkbox">
+    </label>
+    <button id="themeToggle" class="icon-btn" type="button" title="روشن یا تیره" aria-label="روشن یا تیره"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
   </div>
 </header>
 
-<div class="wallet-row">
-  <div class="wallet-capsule" id="walletIn" hidden>
-    <span class="wc-dot" aria-hidden="true"></span>
-    <span class="wc-text"><span class="wc-label">موجودی:</span> <span id="walletAmount">—</span> <span class="wc-unit">تومان</span></span>
-    <button type="button" class="wc-charge" data-sfw="open-wallet">+ شارژ</button>
-  </div>
-  <a class="wallet-capsule wallet-capsule-out" id="walletOut" data-tip="ورود یا شارژ کیف پول در پنل کاربری" href="https://my.sub-ify.site/?source=extension" target="_blank" rel="noopener">
-    <span class="wc-text">ورود و دریافت اعتبار هدیه</span>
-  </a>
-</div>
-
 <main class="wrap stage">
 
-  <!-- ===== Tab 1: کنترل سریع (fits 380×560 with no scroll) ===== -->
+  <!-- ===== MAIN VIEW (Immersive Translate / Voxylio Matte Neutral — Zero Scroll) ===== -->
   <section class="tab-panel active" data-panel="main">
-    <div class="session">
-      <button id="toggle" class="pill-power" type="button" title="شروع یا توقف ترجمه" aria-label="شروع یا توقف ترجمه">
-        <span class="pp-knob" aria-hidden="true">
-          <svg class="progress-ring" id="progressRing" viewBox="0 0 84 84" aria-hidden="true"><circle class="ring-track" cx="42" cy="42" r="38" pathLength="100"/><circle class="ring-fill" id="progressFill" cx="42" cy="42" r="38" pathLength="100"/></svg>
-          <svg class="pp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13 3h-2v10h2V3zm4.83 2.17-1.42 1.42C17.99 7.86 19 9.81 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.19 1.01-4.14 2.58-5.42L6.17 5.17C4.23 6.82 3 9.26 3 12c0 4.97 4.03 9 9 9s9-4.03 9-9c0-2.74-1.23-5.18-3.17-6.83z"/></svg>
-        </span>
-        <span class="pp-text"><span class="pp-off">آماده</span><span class="pp-on">فعال</span><span class="pct" id="progressPct"></span></span>
-      </button>
-      <div class="session-lang" id="mainLang">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.6 5.7 3.6 9s-1.1 6.3-3.6 9c-2.5-2.7-3.6-5.7-3.6-9S9.5 5.7 12 3z"/></svg>
-        <label class="sr-only" for="tab-target-language">زبان ترجمه</label>
-        <select id="tab-target-language">
-          <option value="fa">فارسی</option><option value="en">English</option><option value="ar">العربية</option><option value="tr">Türkçe</option><option value="es">Español</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="pt">Português</option><option value="ru">Русский</option><option value="hi">हिन्दी</option><option value="zh">中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="it">Italiano</option>
-        </select>
-        <b id="mainLangVal" hidden></b>
-      </div>
-      <span class="provider-chip" id="providerChip" hidden></span>
-      <div id="liveProg" class="live-prog" hidden aria-live="polite">
-      <div class="live-prog-bar" role="progressbar" aria-label="پیشرفت ترجمه"><i id="liveProgFill"></i></div>
-    </div>
-    </div>
-    <p id="stateLabel" class="sr-only" role="status">برای شروع ترجمه، همین دکمه رو بزن</p>
+    <!-- Hidden synced hooks for popup.js / popup-fx.js -->
+    <button id="toggle" type="button" hidden aria-hidden="true"><span id="progressRing"></span><span id="progressFill"></span><span id="progressPct"></span></button>
+    <span id="sfyV3Ctx" hidden><span id="sfyV3CtxSite">سابیفای</span><span id="sfyV3CtxBadge">آماده</span></span>
+    <b id="mainLangVal" hidden></b>
+    <span class="provider-chip" id="providerChip" hidden></span>
+    <p id="stateLabel" class="sr-only" role="status">آماده</p>
+    <input id="subify-popup-subtitle" type="checkbox" checked hidden>
+    <input id="subify-manual-start" type="checkbox" hidden>
+    <div id="liveProg" class="live-prog" hidden aria-live="polite"><div class="live-prog-bar" role="progressbar" aria-label="پیشرفت ترجمه"><i id="liveProgFill"></i></div></div>
+    <span id="liveProgText" class="live-prog-text" hidden></span>
     <div id="status" class="status" role="alert" hidden></div>
 
-    <section class="card features" aria-label="زیرنویس و دوبله">
-      <label class="feature">
-        <span class="f-ico tone-coral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 11h4M13 11h4M7 15h10"/></svg></span>
-        <span class="f-copy"><b>زیرنویس دوزبانه</b><small>متن اصلی و ترجمه کنار هم</small></span>
-        <input id="subify-popup-subtitle" class="switch" type="checkbox" checked>
-      </label>
-      <label class="feature">
-        <span class="f-ico tone-violet" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></span>
-        <span class="f-copy"><b>دوبله صوتی AI</b><small>صدای ترجمه روی ویدیو</small></span>
-        <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <input id="subify-popup-dubbing" class="switch" type="checkbox">
-      </label>
-    </section>
+    <!-- Row 1 (FIRST!): User's Exact Tactile Circular Subtitle Power Button + Status + Manual Start -->
+    <div class="sfy-pwr-hero">
+      <div class="sfy-pwr-wrap">
+        <button type="button" id="sfyMainCta" class="sfy-pwr-btn" aria-pressed="true" aria-label="زیرنویس فعال است">
+          <svg class="sfy-pwr-btn__icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v9"/>
+              <path d="M18.36 6.64a9 9 0 1 1-12.73 0"/>
+            </g>
+          </svg>
+        </button>
+      </div>
+      <div class="sfy-pwr-info">
+        <strong id="sfyMainCtaLabel">زیرنویس فعال است</strong>
+        <small>برای روشن یا خاموش کردن بزنید</small>
+        <button type="button" id="sfyManualIconBtn" class="sfy-manual-pill" title="در حالت دستی، فقط وقتی خودت بزنی ویدیو ترجمه می‌شود" aria-pressed="false">
+          <span class="sfy-mp-dot" aria-hidden="true"></span>
+          <span id="sfyManualPillLabel">شروع: خودکار</span>
+        </button>
+      </div>
+    </div>
 
-    <section class="bento" aria-label="میان‌برها">
-      <button class="tile" type="button" data-tool-page="learn.html" data-tip="لغت‌های ذخیره‌شده‌ت رو مرور کن">
-        <span class="t-ico tone-mint" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
-        <b>لغت‌های من</b>
-      </button>
-      <button id="translatePageBtn" class="tile" type="button" data-tip="متن‌های قابل‌مشاهدهٔ این صفحه رو ترجمه کن">
-        <span class="t-ico tone-cyan" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg></span>
-        <b>ترجمه صفحه</b>
-      </button>
-      <button id="toggleTranscriptPanel" class="tile" type="button" data-tip="پنل متن کامل ویدیو رو نشون بده یا پنهان کن">
-        <span class="t-ico tone-violet" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h8"/></svg></span>
-        <b>متن کامل</b>
-      </button>
-    </section>
+    <!-- Row 2: Language Pair [ Source ▾ ] ← [ Target ▾ ] -->
+    <div class="sfy-lang-pair" id="mainLang">
+      <select id="tab-source-language" aria-label="زبان مبدا">
+        <option value="auto">خودکار (تشخیص)</option>
+        <option value="en">English</option><option value="es">Español</option><option value="de">Deutsch</option>
+        <option value="fr">Français</option><option value="tr">Türkçe</option><option value="pt">Português</option>
+        <option value="ru">Русский</option><option value="hi">हिन्दी</option><option value="ja">日本語</option>
+        <option value="ko">한국어</option><option value="ar">العربية</option>
+      </select>
+      <span class="sfy-lang-arrow" aria-hidden="true">←</span>
+      <select id="tab-target-language" aria-label="زبان مقصد">
+        <option value="fa">فارسی</option><option value="en">English</option><option value="ar">العربية</option>
+        <option value="tr">Türkçe</option><option value="es">Español</option><option value="de">Deutsch</option>
+        <option value="fr">Français</option><option value="pt">Português</option><option value="ru">Русский</option>
+        <option value="hi">हिन्दी</option><option value="zh">中文</option><option value="ja">日本語</option>
+        <option value="ko">한국어</option><option value="it">Italiano</option>
+      </select>
+    </div>
 
-    <div id="streakLine" class="note streak-line" hidden><span id="streakText"></span><button id="streakGoal" class="streak-goal" type="button"></button></div>
-    <div class="session-foot">
-      <span id="liveProgText" class="live-prog-text" hidden></span>
-      <button id="allAutoOff" class="link-btn" type="button" title="زیرنویس، دوبله و ترجمه‌ی خودکار صفحه را با هم خاموش می‌کند.">توقف خودکارها</button>
+    <!-- Row 2: 3 Clean Flat Rows (Service · Style · AI Dubbing) -->
+    <div class="sfy-flat-list">
+      <div class="sfy-flat-row">
+        <span class="sfy-flat-label">سرویس</span>
+        <select id="sfyQuickService" aria-label="سرویس و مدل ترجمه">
+          <option value="subify-pro">Subify Pro</option>
+          <option value="subify-lite">Subify Lite</option>
+          <option value="gemini">کلید Gemini شخصی</option>
+          <option value="openrouter">کلید OpenRouter شخصی</option>
+          <option value="openai">کلید OpenAI شخصی</option>
+          <option value="custom">سرویس سفارشی</option>
+        </select>
+      </div>
+      <div class="sfy-flat-row">
+        <span class="sfy-flat-label">سبک</span>
+        <select id="tab-tone" aria-label="سبک ترجمه">
+          <option value="movies">فیلم و سریال</option>
+          <option value="podcast">یوتیوب و پادکست</option>
+          <option value="doc">مستند و راوی</option>
+          <option value="edu">آموزشی و تخصصی</option>
+          <option value="general">عمومی و استاندارد</option>
+          <option value="formal">رسمی</option>
+        </select>
+      </div>
+      <div class="sfy-flat-row sfy-dub-main-row">
+        <div class="sfy-dub-main-start">
+          <span class="sfy-flat-label">دوبله صوتی</span>
+          <button type="button" id="sfyOpenDubPanel" class="sfy-link-subtle">تنظیمات ⚙</button>
+        </div>
+        <input id="subify-popup-dubbing" class="switch" type="checkbox" aria-label="دوبله صوتی">
+      </div>
+    </div>
+
+    <!-- Row 4: 2x2 Flat Action Grid -->
+    <div class="sfy-grid-2x2">
+      <button id="translatePageBtn" class="sfy-grid-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+        <span>ترجمه صفحه</span>
+      </button>
+      <button id="toggleTranscriptPanel" class="sfy-grid-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h8"/></svg>
+        <span>متن کامل</span>
+      </button>
+      <button class="sfy-grid-btn" type="button" data-tool-page="learn.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span>مرکز یادگیری</span>
+      </button>
+      <button id="sfyV3WebAppBtn" class="sfy-grid-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>
+        <span>وب‌اپ · SRT</span>
+      </button>
+    </div>
+
+    <div id="streakLine" hidden><span id="streakText"></span><button id="streakGoal" type="button"></button></div>
+    <button id="allAutoOff" hidden type="button">توقف خودکارها</button>
+  </section>
+
+  <!-- ===== SUB-VIEW: SIMPLE MODE (Immersive Translate Style) ===== -->
+  <section class="tab-panel" data-panel="simple">
+    <div class="sfy-subhead">
+      <strong>تنظیمات حالت ساده</strong>
+      <button type="button" class="sfy-subclose" data-sfy-back="main" aria-label="بازگشت">✕</button>
+    </div>
+    <p class="sfy-simple-note">✓ ترجمه صفحه وب همیشه در دسترس می‌ماند</p>
+    <div style="font-size:11px;color:var(--muted)">امکاناتی که فعال بمانند:</div>
+    <div style="display:grid;gap:2px">
+      <label class="sfy-simple-check-row"><span>زیرنویس دوزبانه ویدیو</span><input id="sfySmSub" type="checkbox" checked></label>
+      <label class="sfy-simple-check-row"><span>دوبله صوتی هوشمند</span><input id="sfySmDub" type="checkbox"></label>
+      <label class="sfy-simple-check-row"><span>شروع دستی روی هر ویدیو (صرفه‌جویی)</span><input id="sfySmManual" type="checkbox"></label>
+      <label class="sfy-simple-check-row"><span>حفظ لحن و تلفظ طبیعی</span><input id="sfySmVocal" type="checkbox" checked></label>
+    </div>
+    <button type="button" id="sfySimpleSaveBtn" class="sfy-primary-cta">ذخیره حالت ساده</button>
+  </section>
+
+  <!-- ===== SUB-VIEW: VOXYLIO-STYLE DUBBING CONTROLS ===== -->
+  <section class="tab-panel" data-panel="dubbing">
+    <div class="sfy-subhead">
+      <strong>تنظیمات صدای دوبله</strong>
+      <button type="button" class="sfy-subclose" data-sfy-back="main" aria-label="بازگشت">✕</button>
+    </div>
+    <label class="sfy-flat-row sfy-switch-row sfy-dub-master-row" style="cursor:pointer">
+      <span class="sfy-flat-label">فعال‌سازی دوبله صوتی</span>
+      <input id="sfyDubSubSwitch" class="switch" type="checkbox" aria-label="فعال‌سازی دوبله صوتی">
+    </label>
+    <div id="dub-quick" class="sfy-vox-section">
+      <button type="button" id="dubbing-from-audio" class="sfy-stt-btn">تبدیل گفتار به متن ← دوبله (ویدیوی بدون زیرنویس)</button>
+      <div id="dubbing-audio-mode" class="segmented">
+        <div class="segmented-options" style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <button type="button" id="dubbing-mode-full" class="sfy-grid-btn" style="justify-content:center" data-mode="full">صدا + زیرنویس</button>
+          <button type="button" id="dubbing-mode-captions" class="sfy-grid-btn" style="justify-content:center" data-mode="captions">فقط زیرنویس زنده</button>
+        </div>
+      </div>
+      <div class="sfy-flat-list" style="padding:10px 11px;display:grid;gap:9px">
+        <label style="display:grid;gap:2px"><span class="sfy-vox-label"><span>بلندی صدای دوبله</span><output id="dubQuickGainOut"></output></span><input id="dubQuickGain" type="range" min="0.8" max="2.5" step="0.1"></label>
+        <label style="display:grid;gap:2px"><span class="sfy-vox-label"><span>سرعت دوبله</span><output id="dubQuickRateOut"></output></span><input id="dubQuickRate" type="range" min="0.9" max="1.3" step="0.05"></label>
+        <label style="display:grid;gap:2px"><span class="sfy-vox-label"><span>صدای اصلی ویدیو</span><output id="dubQuickDuckOut"></output></span><input id="dubQuickDuck" type="range" min="0" max="1" step="0.05"></label>
+      </div>
+      <div class="sfy-flat-list">
+        <div class="sfy-flat-row" id="sfyV3TtsBox">
+          <span class="sfy-flat-label">صدای سرور</span>
+          <span id="popup-subify-tts-price" hidden></span>
+          <select id="popup-subify-tts-model" aria-label="مدل صدای دوبله"><option value="">پیش‌فرض سرور</option></select>
+        </div>
+        <label class="sfy-flat-row sfy-switch-row" style="cursor:pointer"><span class="sfy-flat-label">حفظ لحن طبیعی</span><input id="subify-vocal-dir" class="switch" type="checkbox" checked></label>
+        <label class="sfy-flat-row sfy-switch-row" style="cursor:pointer"><span class="sfy-flat-label">دوبله با کیف پول سابیفای</span><input id="dubbing-wallet" class="switch" type="checkbox"></label>
+      </div>
     </div>
   </section>
 
   <!-- ===== Tab 2: ظاهر و صدا ===== -->
   <section class="tab-panel" data-panel="style">
+    <div class="sfy-subhead"><strong>ظاهر زیرنویس</strong><button type="button" class="sfy-subclose" data-sfy-back="main" aria-label="بازگشت">✕</button></div>
     <div class="style-shell">
       <div class="sticky-wrap">
         <div id="styleLivePreview" class="style-live-preview" aria-live="polite">
@@ -206,24 +309,9 @@ html:not([lang="fa"]):not([lang="ar"]) body,html:not([lang="fa"]):not([lang="ar"
       </section>
 
       <section class="card group">
-        <h2 class="group-title">صدا و نمایش</h2>
+        <h2 class="group-title">نمایش زیرنویس</h2>
         <label class="row switch-row"><span>نمایش خط اصلی</span><input id="subify-tab-original" class="switch" type="checkbox"></label>
         <label class="row switch-row"><span>هایلایت کلمه‌به‌کلمه</span><input id="subify-tab-karaoke" class="switch" type="checkbox" checked></label>
-        <div id="dub-quick" class="dub-quick" style="display:none">
-          <label class="row switch-row"><span>استفاده از اعتبار کیف پول برای دوبله</span><input id="dubbing-wallet" class="switch" type="checkbox"></label>
-          <label class="row stack"><span>بلندی صدای دوبله <output id="dubQuickGainOut"></output></span><input id="dubQuickGain" type="range" min="0.8" max="2.5" step="0.1" aria-label="بلندی صدای دوبله"></label>
-          <label class="row stack"><span>سرعت دوبله <output id="dubQuickRateOut"></output></span><input id="dubQuickRate" type="range" min="0.9" max="1.3" step="0.05" aria-label="سرعت دوبله"></label>
-          <label class="row stack"><span>صدای اصلی ویدیو <output id="dubQuickDuckOut"></output></span><input id="dubQuickDuck" type="range" min="0" max="1" step="0.05" aria-label="صدای اصلی ویدیو هنگام دوبله"></label>
-        </div>
-        <p class="dub-wallet-note" dir="rtl">اگر کلید Gemini شخصی نداشته باشی، یا گزینهٔ بالا روشن باشد، دوبله با صدای Subify Server انجام می‌شود و برای هر خط، به اندازهٔ مدت صدا از کیف پول Subify کم می‌شود. اگر اعتبار کیف پول تمام شود، دوبله متوقف می‌شود.</p>
-        <div id="dubbing-audio-mode" class="segmented" style="display:none">
-          <div class="segmented-label">وقتی دوبله روشنه:</div>
-          <div class="segmented-options">
-            <button type="button" id="dubbing-mode-full" class="segmented-btn" data-mode="full"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>صدای دوبله رو هم پخش کن</button>
-            <button type="button" id="dubbing-mode-captions" class="segmented-btn" data-mode="captions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 11h4M13 11h4M7 15h10"/></svg>فقط زیرنویس زنده، بدون صدا</button>
-          </div>
-          <small class="segmented-hint">اگر ویدیو زیرنویس ندارد، این حالت را انتخاب کن: فقط متن ترجمه را می‌بینی و صدای اصلی دست‌نخورده می‌ماند.</small>
-        </div>
       </section>
 
       <details class="fold">
@@ -231,8 +319,8 @@ html:not([lang="fa"]):not([lang="ar"]) body,html:not([lang="fa"]):not([lang="ar"
         <div class="fold-body">
           <div class="row"><label for="style-positionMode">موقعیت</label><select id="style-positionMode"><option value="bottom">پایین، مثل YouTube</option><option value="middle">وسط ویدیو</option><option value="top">بالا</option><option value="custom">سفارشی / Drag</option></select></div>
           <div class="row stack"><label for="style-positionY">موقعیت عمودی <span id="style-positionYVal"></span>%</label><input id="style-positionY" type="range" min="3" max="92" step="1"></div>
-          <div class="row stack"><label for="style-outlineWidth">Outline <span id="style-outlineVal"></span>px</label><input id="style-outlineWidth" type="range" min="0" max="8" step="0.5"></div>
-          <div class="row stack"><label for="style-shadowBlur">Shadow <span id="style-shadowVal"></span>px</label><input id="style-shadowBlur" type="range" min="0" max="30" step="1"></div>
+          <div class="row stack"><label for="style-outlineWidth">حاشیه متن <span id="style-outlineVal"></span>px</label><input id="style-outlineWidth" type="range" min="0" max="8" step="0.5"></div>
+          <div class="row stack"><label for="style-shadowBlur">سایه متن <span id="style-shadowVal"></span>px</label><input id="style-shadowBlur" type="range" min="0" max="30" step="1"></div>
         </div>
       </details>
 
@@ -246,15 +334,12 @@ html:not([lang="fa"]):not([lang="ar"]) body,html:not([lang="fa"]):not([lang="ar"
 
   <!-- ===== Tab 3: حساب و تنظیمات ===== -->
   <section class="tab-panel" data-panel="account">
-    <section class="card group">
-      <h2 class="group-title">زبان و لحن</h2>
-      <div class="row"><label for="tab-source-language">زبان مبدا</label><select id="tab-source-language"><option value="auto">خودکار</option><option value="en">English</option><option value="es">Español</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="tr">Türkçe</option><option value="pt">Português</option><option value="ru">Русский</option><option value="hi">हिन्दी</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="ar">العربية</option></select></div>
-      <div class="row"><label for="tab-tone">لحن ترجمه</label><select id="tab-tone"><option value="auto">خودکار (لحن خود گوینده)</option><option value="formal">همیشه رسمی</option><option value="friendly">همیشه محاوره‌ای/دوستانه</option><option value="academic">آکادمیک (ارائه به استاد)</option></select></div>
-    </section>
+    <div class="sfy-subhead"><strong>بیشتر و ابزارها</strong><button type="button" class="sfy-subclose" data-sfy-back="main" aria-label="بازگشت">✕</button></div>
+    
 
     <section class="card group">
       <h2 class="group-title">موتور و مدل</h2>
-      <div class="row"><label for="popup-provider">موتور ترجمه</label><select id="popup-provider"><option value="auto">خودکار</option><option value="subify">Subify Server</option><option value="gemini">Gemini</option><option value="openrouter">OpenRouter</option><option value="openai">OpenAI</option><option value="custom">سرویس سفارشی</option></select></div>
+      <div class="row"><label for="popup-provider">موتور ترجمه</label><select id="popup-provider"><option value="subify">Subify Server</option><option value="auto">خودکار (کلید شخصی)</option><option value="gemini">Gemini</option><option value="openrouter">OpenRouter</option><option value="openai">OpenAI</option><option value="custom">سرویس سفارشی</option></select></div>
       <div id="subify-model-panel" class="model-panel" style="display:none">
         <div class="row"><label for="popup-subify-model">مدل Subify Server</label><select id="popup-subify-model" class="provider-model-input"></select></div>
         <div id="popup-subify-cost" class="rate" dir="rtl"></div>
@@ -293,10 +378,10 @@ html:not([lang="fa"]):not([lang="ar"]) body,html:not([lang="fa"]):not([lang="ar"
     <section class="card group" id="learnAcc">
       <h2 class="group-title">یادگیری</h2>
       <div class="learn-grid">
-        <button id="openLearn" class="learn-link" type="button" data-tool-page="learn.html" data-tip="لغت‌های ذخیره‌شده را با مرور هوشمند یاد بگیر و خروجی Anki بگیر."><span class="t-ico tone-violet" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span><b>مرور لغت‌ها</b></button>
-        <button class="learn-link" type="button" data-tool-page="shadow.html" data-tip="جمله را بشنو و همان‌طور تکرار کن."><span class="t-ico tone-cyan" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M2 12h2M6 8v8M10 4v16M14 7v10M18 9v6M22 12h0"/></svg></span><b>تمرین تلفظ</b></button>
-        <button class="learn-link" type="button" data-tool-page="summary.html" data-tip="خلاصه و لغت‌های مهم ویدیو را بگیر."><span class="t-ico tone-neutral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8M8 9h2"/></svg></span><b>خلاصهٔ ویدیو</b></button>
-        <button class="learn-link" type="button" data-tool-page="chat.html" data-tip="دربارهٔ ویدیو سؤال بپرس و جواب بگیر."><span class="t-ico tone-mint" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><b>گفت‌وگو با ویدیو</b></button>
+        <button id="openLearn" class="learn-link" type="button" data-tool-page="learn.html"><span class="t-ico tone-violet" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span><b>مرور لغت‌ها</b></button>
+        <button class="learn-link" type="button" data-tool-page="shadow.html"><span class="t-ico tone-cyan" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M2 12h2M6 8v8M10 4v16M14 7v10M18 9v6M22 12h0"/></svg></span><b>تمرین تلفظ</b></button>
+        <button class="learn-link" type="button" data-tool-page="summary.html"><span class="t-ico tone-neutral" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8M8 9h2"/></svg></span><b>خلاصهٔ ویدیو</b></button>
+        <button class="learn-link" type="button" data-tool-page="chat.html"><span class="t-ico tone-mint" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><b>گفت‌وگو با ویدیو</b></button>
       </div>
       <div class="learn-more">
         <button id="openStoryboard" type="button" data-tool-page="storyboard.html" title="صحنه‌های ترجمه‌شدهٔ ویدیو را کنار هم نگه دار.">Storyboard</button>
@@ -361,16 +446,30 @@ html:not([lang="fa"]):not([lang="ar"]) body,html:not([lang="fa"]):not([lang="ar"
   </section>
 </main>
 
-<nav class="tabs" role="tablist" aria-label="بخش‌های Subify">
-  <button class="tab active" data-tab="main" role="tab" aria-selected="true"><span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1z"/></svg></span><span class="tab-label">کنترل سریع</span></button>
-  <button class="tab" data-tab="style" role="tab" aria-selected="false"><span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 17l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg></span><span class="tab-label">ظاهر و صدا</span></button>
-  <button class="tab" data-tab="account" role="tab" aria-selected="false"><span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8"/><path d="m17 6 3 3"/><path d="m14 9 2 2"/></svg></span><span class="tab-label">حساب و تنظیمات</span></button>
+</main>
+
+<footer class="sfy-popup-footer">
+  <div style="display:inline-flex;align-items:center;gap:4px">
+    <button id="openFullSettings" class="sfy-foot-btn" type="button">⚙ تنظیمات</button>
+    <button id="sfyOpenStyleView" class="sfy-foot-btn" type="button">ظاهر</button>
+  </div>
+  <span class="sfy-foot-ver">v4.4.1</span>
+  <div style="display:inline-flex;align-items:center;gap:4px">
+    <button id="sfyOpenGuide" class="sfy-foot-btn" type="button">راهنما</button>
+    <button id="sfyOpenMoreView" class="sfy-foot-btn" type="button">بیشتر</button>
+  </div>
+</footer>
+
+<nav class="tabs" hidden aria-hidden="true">
+  <button class="tab active" data-tab="main" type="button"></button>
+  <button class="tab" data-tab="style" type="button"></button>
+  <button class="tab" data-tab="account" type="button"></button>
 </nav>
 
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<div id="sfwScreen" class="sfw-screen" hidden></div><script src="ui-language.js"></script><script src="ui-i18n-extra.js"></script><script src="select-menu.js"></script><script src="account-gate.js"></script><script src="ai-route-core.js"></script><script src="subify-wallet.js"></script><script src="popup.js"></script><script src="popup-fx.js"></script>
+<div id="sfwScreen" class="sfw-screen" hidden></div><script src="ui-language.js"></script><script src="ui-i18n-extra.js"></script><script src="select-menu.js"></script><script src="account-gate.js"></script><script src="ai-route-core.js"></script><script src="subify-wallet.js"></script><script src="popup.js"></script><script src="sfy-style-director.js"></script><script src="popup-fx.js"></script>
 <script src="sfy-consent.js"></script>
 </body>
 </html>

@@ -52,14 +52,18 @@ class LiveTranslateClient {
       : {};
 
     let setup;
+    const dirPrompt = (globalThis.SubifyStyleDirector && typeof globalThis.SubifyStyleDirector.buildLiveSystemPrompt === "function")
+      ? globalThis.SubifyStyleDirector.buildLiveSystemPrompt(this.opts.translationTone || "movies", this.opts.targetLanguageCode || "fa", this.opts.vocalDirection !== false)
+      : "";
+    const sysInstr = dirPrompt ? { systemInstruction: { parts: [{ text: dirPrompt }] } } : {};
+
     if (this.setupVariant === 0) {
-      // Confirmed working shape: transcription flags sit at setup level, NOT
-      // inside generationConfig (the docs' example is wrong about this).
       setup = {
         model,
         generationConfig: { responseModalities: ["AUDIO"], translationConfig, ...speech },
         inputAudioTranscription: {},
-        outputAudioTranscription: {}
+        outputAudioTranscription: {},
+        ...sysInstr
       };
     } else if (this.setupVariant === 1) {
       setup = {
@@ -70,7 +74,8 @@ class LiveTranslateClient {
           outputAudioTranscription: {},
           translationConfig,
           ...speech
-        }
+        },
+        ...sysInstr
       };
     } else {
       setup = {

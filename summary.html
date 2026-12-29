@@ -4,37 +4,58 @@
 <script src="sfy-consent-gate.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Subify • خلاصهٔ ویدیو</title>
+<title>Subify • جزوه و آزمون هوشمند</title>
 <link rel="stylesheet" href="ai-pages.css">
 <link rel="stylesheet" href="starfield.css">
-<style id="sfy-sky">html:not([data-theme="light"]){background:radial-gradient(ellipse at 50% -10%,#1B2735,#090A0F) fixed!important}html[data-theme="light"]{background:#fafafa!important}body{background:transparent!important;isolation:isolate}body>.sfy-stars{z-index:-1}</style>
+
+<link rel="stylesheet" href="sfy-v3-redesign.css">
 </head>
-<body>
+<body class="sfy-ai-v3">
 <div class="sfy-stars" aria-hidden="true"><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i></div>
 <a class="skip" href="#main">رفتن به محتوا</a>
 <header class="ai-head">
   <div>
-    <h1>خلاصهٔ ویدیو</h1>
-    <p class="ai-sub">خلاصه، نکته‌های کلیدی و کلمات تازه از زیرنویس همین ویدیو.</p>
+    <h1>جزوه، صورت‌جلسه و استودیوی محتوا</h1>
+    <p class="ai-sub">جزوه سرفصل‌بندی‌شده با تایم‌کد، واژگان کلیدی، آزمون ۴گزینه‌ای تعاملی و خروجی Markdown / PDF.</p>
   </div>
   <div class="header-actions"></div>
 </header>
-<nav class="ai-nav" aria-label="بخش‌های هوش مصنوعی">
+<nav class="ai-nav" aria-label="بخش‌های یادگیری">
+  <a href="learn.html">لغت‌ها</a>
   <a href="chat.html">گفت‌وگو</a>
-  <a href="summary.html" aria-current="page">خلاصه</a>
+  <a href="summary.html" aria-current="page">جزوه و آزمون</a>
   <a href="roleplay.html">نقش‌آفرینی</a>
   <a href="writer.html">نوشتن</a>
   <a href="shadow.html">تلفظ</a>
+  <a href="storyboard.html">استوری‌بورد</a>
+  <a href="options.html">تنظیمات</a>
 </nav>
 <main id="main" class="ai-main">
   <section id="ctx" class="ai-ctx" aria-live="polite"></section>
+
+  <section class="ai-card" aria-labelledby="mode-title">
+    <div class="ai-card-head">
+      <h2 id="mode-title">حالت تحلیل هوشمند</h2>
+      <div class="ai-row" role="group" aria-label="حالت">
+        <button id="modeStudy" class="ai-btn ai-btn--primary" type="button" aria-pressed="true">📚 جزوه و آزمون</button>
+        <button id="modeMeeting" class="ai-btn" type="button" aria-pressed="false">🎙 صورت‌جلسه و کارها</button>
+        <button id="modeCreator" class="ai-btn" type="button" aria-pressed="false">🎬 تولید محتوا (ریلز / شورتس)</button>
+      </div>
+    </div>
+    <details id="rawPasteBox" class="sfy-ext-paste">
+      <summary>یا جای‌گذاری مستقیم متن جلسه / ویس (اختیاری)</summary>
+      <textarea id="rawTranscript" class="ai-textarea" rows="4" placeholder="اگر متن جلسه یا ویس تلگرام دارید اینجا بچسبانید تا بدون نیاز به ویدیوی باز، صورت‌جلسه یا جزوه ساخته شود…"></textarea>
+    </details>
+  </section>
 
   <section class="ai-card" aria-labelledby="make-title">
     <div class="ai-card-head">
       <h2 id="make-title">ساختن خلاصه</h2>
       <div class="ai-row">
         <button id="make" class="ai-btn ai-btn--primary" type="button">ساختن خلاصه</button>
-        <button id="copy" class="ai-btn" type="button" hidden>کپی خلاصه</button>
+        <button id="copy" class="ai-btn" type="button" hidden>کپی جزوه</button>
+        <button id="exportMd" class="ai-btn" type="button" hidden>دانلود Markdown</button>
+        <button id="exportPdf" class="ai-btn" type="button" hidden>چاپ / PDF</button>
       </div>
     </div>
     <p id="status" class="ai-status" role="status"></p>
@@ -53,9 +74,61 @@
       <h2 id="points-title">نکته‌های کلیدی</h2>
       <ul id="points" class="ai-list ai-block"></ul>
     </section>
+    <section class="ai-card" aria-labelledby="chapters-title">
+      <h2 id="chapters-title">سرفصل‌ها و جزوهٔ ساختاریافته</h2>
+      <div id="chapters" class="ai-list ai-block"></div>
+    </section>
     <section class="ai-card" aria-labelledby="words-title">
-      <h2 id="words-title">کلمات تازه و مفید</h2>
+      <div class="ai-card-head"><h2 id="words-title">کلمات تازه و مفید</h2><button id="saveWordsSrs" class="ai-btn" type="button" hidden>ذخیره همه در SRS</button></div>
       <div id="words" class="ai-list ai-block"></div>
+    </section>
+    <section class="ai-card" aria-labelledby="quiz-title">
+      <div class="ai-card-head">
+        <h2 id="quiz-title">آزمون خودسنجی ۴گزینه‌ای</h2>
+        <span id="quizScore" class="ai-ts" hidden></span>
+      </div>
+      <div id="quiz" class="ai-list ai-block"></div>
+    </section>
+  </div>
+
+  <div id="meetingResult" class="ai-stack" hidden>
+    <section class="ai-card" aria-labelledby="mt-sum-title">
+      <h2 id="mt-sum-title">خلاصه اجرایی جلسه / ویس</h2>
+      <p id="mtSummary" class="ai-item-meaning ai-block"></p>
+    </section>
+    <section class="ai-card" aria-labelledby="mt-dec-title">
+      <h2 id="mt-dec-title">تصمیمات کلیدی گرفته‌شده</h2>
+      <ul id="mtDecisions" class="ai-list ai-block"></ul>
+    </section>
+    <section class="ai-card" aria-labelledby="mt-act-title">
+      <div class="ai-card-head">
+        <h2 id="mt-act-title">چک‌لیست کارها و مسئولان (Action Items)</h2>
+        <span id="mtDoneStat" class="ai-ts" hidden></span>
+      </div>
+      <div id="mtActions" class="ai-list ai-block"></div>
+    </section>
+    <section class="ai-card" aria-labelledby="mt-q-title">
+      <h2 id="mt-q-title">موارد باز و سؤالات پیگیری</h2>
+      <ul id="mtQuestions" class="ai-list ai-block"></ul>
+    </section>
+  </div>
+
+  <div id="creatorResult" class="ai-stack" hidden>
+    <section class="ai-card" aria-labelledby="cr-clips-title">
+      <h2 id="cr-clips-title">برش‌های وایرال ریلز و شورتس (۳۰ تا ۶۰ ثانیه)</h2>
+      <div id="crClips" class="ai-list ai-block"></div>
+    </section>
+    <section class="ai-card" aria-labelledby="cr-titles-title">
+      <h2 id="cr-titles-title">عناوین پربازدید پیشنهادی</h2>
+      <ol id="crTitles" class="ai-list ai-block"></ol>
+    </section>
+    <section class="ai-card" aria-labelledby="cr-desc-title">
+      <h2 id="cr-desc-title">توضیحات آماده انتشار (Description)</h2>
+      <p id="crDesc" class="ai-item-meaning ai-block" style="white-space:pre-wrap"></p>
+    </section>
+    <section class="ai-card" aria-labelledby="cr-thread-title">
+      <h2 id="cr-thread-title">پست / ترد تلگرام و ایکس</h2>
+      <div id="crThread" class="ai-list ai-block"></div>
     </section>
   </div>
 </main>
