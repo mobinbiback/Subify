@@ -8,13 +8,13 @@
 
 <p align="center">
   AI subtitle translation, video dubbing and language learning<br>
-  for YouTube and the web, on Chrome, Firefox and a Web App.
+  for YouTube and the web, on Chrome, Edge, Brave, Opera, Firefox and a Web App.
 </p>
 
 <p align="center" dir="rtl">سابیفای؛ مترجم و دوبلور هوشمند زیرنویس ویدیو</p>
 
 <p align="center">
-  <a href="https://chromewebstore.google.com/detail/subify-ai-subtitle-transl/lkddchadfmlncbjhekdjhhddahjafohg"><img alt="Chrome Web Store" src="https://img.shields.io/badge/Chrome-Web_Store-735bf2?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
+  <a href="https://chromewebstore.google.com/detail/subify-ai-subtitle-transl/lkddchadfmlncbjhekdjhhddahjafohg"><img alt="Chrome Web Store" src="https://img.shields.io/badge/Chrome_%7C_Edge_%7C_Brave_%7C_Opera-735bf2?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
   <a href="https://addons.mozilla.org/en-US/firefox/addon/subify-lite/"><img alt="Firefox Add-ons" src="https://img.shields.io/badge/Firefox-Add--ons-735bf2?style=for-the-badge&logo=firefoxbrowser&logoColor=white"></a>
   <a href="https://app.sub-ify.site/"><img alt="Web App" src="https://img.shields.io/badge/Web-App-735bf2?style=for-the-badge"></a>
   <a href="https://sub-ify.site/fa/"><img alt="وب‌سایت فارسی" src="https://img.shields.io/badge/Website-FA-735bf2?style=for-the-badge"></a>
@@ -37,9 +37,9 @@
 | 🧠 **Study tools** | Study Pack & Quiz, meeting minutes, Reels/Shorts extraction |
 | 🔑 **Your choice of backend** | Subify Server (pay-as-you-go Toman wallet, no required subscription) or your own key: Gemini, OpenRouter, OpenAI, custom API |
 
-## Chrome, Firefox or Web App?
+## Chromium, Firefox or Web App?
 
-| | [Chrome](https://chromewebstore.google.com/detail/subify-ai-subtitle-transl/lkddchadfmlncbjhekdjhhddahjafohg) | [Firefox](https://addons.mozilla.org/en-US/firefox/addon/subify-lite/) (desktop & Android) | [Web App](https://app.sub-ify.site/) |
+| | [Chrome, Edge, Brave, Opera](https://chromewebstore.google.com/detail/subify-ai-subtitle-transl/lkddchadfmlncbjhekdjhhddahjafohg) | [Firefox](https://addons.mozilla.org/en-US/firefox/addon/subify-lite/) (desktop & Android) | [Web App](https://app.sub-ify.site/) |
 |---|:---:|:---:|:---:|
 | Subtitles on the video page | ✅ | ✅ | — |
 | Full-page translation | ✅ | ✅ | — |
@@ -52,6 +52,8 @@ The Firefox extension is listed as **Subify Lite** (the add-on name, not the eng
 ## Quick start
 
 1. Install from the [Chrome Web Store](https://chromewebstore.google.com/detail/subify-ai-subtitle-transl/lkddchadfmlncbjhekdjhhddahjafohg) or [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/subify-lite/), or open the [Web App](https://app.sub-ify.site/).
+   - **Chrome, Brave, Opera:** install straight from the Chrome Web Store.
+   - **Edge:** first choose “Allow extensions from other stores”.
 2. Sign in to use Subify Server, or add your own API key in the settings.
 3. Open a video and turn translation on.
 
@@ -63,7 +65,7 @@ The extension sends nothing over the network until you accept the data notice. W
 
 ## سابیفای به فارسی
 
-**سابیفای** (سابی‌فای یا سابی فای) افزونهٔ مترجم زیرنویس یوتیوب با هوش مصنوعی است: زیرنویس دوزبانهٔ فارسی، دوبلهٔ ویدیو، ترجمهٔ فایل SRT و VTT و ابزارهای یادگیری زبان، روی کروم، فایرفاکس و وب‌اپ.
+**سابیفای** (سابی‌فای یا سابی فای) افزونهٔ مترجم زیرنویس یوتیوب با هوش مصنوعی است: زیرنویس دوزبانهٔ فارسی، دوبلهٔ ویدیو، ترجمهٔ فایل SRT و VTT و ابزارهای یادگیری زبان، روی کروم، اج، بریو، اوپرا، فایرفاکس و وب‌اپ.
 
 [راهنمای کامل فارسی](README.fa.md) · [وب‌سایت سابیفای](https://sub-ify.site/fa/)
 
@@ -71,13 +73,13 @@ The extension sends nothing over the network until you accept the data notice. W
 
 ## Development
 
-Vanilla JavaScript, no build step. The repo root is the Chrome extension (Manifest V3); [`firefox/`](firefox/) is the Firefox build.
+Vanilla JavaScript, no build step. The repo root is the Chromium extension (Chrome, Edge, Brave, Opera; Manifest V3); [`firefox/`](firefox/) is the Firefox build.
 
 ```bash
 git clone https://github.com/mobinbiback/Subify.git
 ```
 
-- **Chrome:** `chrome://extensions` → Developer mode → Load unpacked → repo root
+- **Chrome / Edge / Brave / Opera:** `chrome://extensions` (or `edge://`, `brave://`, `opera://`) → Developer mode → Load unpacked → repo root
 - **Firefox:** `about:debugging` → This Firefox → Load Temporary Add-on → `firefox/manifest.json`
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Support](SUPPORT.md) · [Code of Conduct](.github/CODE_OF_CONDUCT.md) · [Changelog](CHANGELOG.md)

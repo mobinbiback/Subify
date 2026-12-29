@@ -2,7 +2,7 @@
 
 *Effective Date: December 4, 2026*
 
-Subify ("Subify" for Chrome and "Subify Lite" for Firefox, together with `sub-ify.site` and `app.sub-ify.site`) is committed to protecting your privacy and complying with the Chrome Web Store User Data Policy and Mozilla Add-on Policies.
+Subify ("Subify" for Chrome, Edge, Brave and Opera, and "Subify Lite" for Firefox, together with `sub-ify.site` and `app.sub-ify.site`) is committed to protecting your privacy and complying with the Chrome Web Store User Data Policy and Mozilla Add-on Policies.
 
 ## 1. Data We Process & Purpose
 

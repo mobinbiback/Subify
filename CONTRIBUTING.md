@@ -93,7 +93,7 @@ Before submitting a pull request:
 - Check the browser console for errors.
 - Make sure existing functionality has not been unintentionally broken.
 
-If your change affects Chrome and Firefox differently, test both when possible.
+If your change affects Chromium browsers (Chrome, Edge, Brave, Opera) and Firefox differently, test both when possible.
 
 ### 6. Commit Your Changes
 

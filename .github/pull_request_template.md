@@ -30,7 +30,7 @@ Describe how you tested your changes.
 -->
 
 - [ ] Tested the affected functionality
-- [ ] Tested in Chrome
+- [ ] Tested in a Chromium browser (Chrome, Edge, Brave or Opera)
 - [ ] Tested in Firefox, if applicable
 - [ ] Checked the browser console for errors
 - [ ] Verified that existing functionality still works
